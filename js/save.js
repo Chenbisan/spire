@@ -4,12 +4,24 @@ const KEY='spire-save-v1';
 // lifetime counters for the Stats sheet; old saves get zeros and 'since' = the day they first load this version
 const freshStats=()=>({since:Date.now(),time:0,coins:0,offCoins:0,cash:0,shards:0,dmg:0,thorn:0,taken:0,shots:0,crits:0,blocked:0,
   elite:0,boss:0,chips:0,alloy:0,multi:0,bounces:0,absorbed:0,offShards:0,offChips:0,ultUses:0,supers:0,kbs:0,defies:0,stolen:0,freeUps:0,waves:0,ups:0,wsUps:0,wsCoins:0,lab:0,labShards:0,tiers:{}});
-const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic'],perf:false,speed:1,auto:true,autoDelay:5,ab:{}}});
+const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic'],perf:false,speed:1,auto:true,autoDelay:5}});
 let save=fresh();
 // items removed from the game are refunded in chips (save.refund is shown once by the Equipment code)
 function migrate(sv){let back=0;
   // 1.72: Equipment slots moved from chips to the Lab; slots already bought are kept as research levels
   if(sv.cardSlots>CARD.slots0){sv.lab.slots=Math.max(sv.lab.slots||0,sv.cardSlots-CARD.slots0)}delete sv.cardSlots;
+  // 1.79: in-run upgrades and cash are gone. Refund the coins spent on cash stats (at today's Workshop discount, as a respec would),
+  // drop the Upgrades tab and auto-buy toggles, and refund the Vault module's alloy (its effect paid cash)
+  {const d=1-(LK.disc?LK.disc.val(Math.min(LK.disc.max,sv.lab.disc||0)):0);let co=0;
+    for(const k in WS_GONE){const l=sv.ws[k]||0,[c0,g]=WS_GONE[k];for(let i=0;i<l;i++)co+=c0*g**i*d;delete sv.ws[k]}
+    if(co>0){sv.coins+=co;sv.coinRefund=(sv.coinRefund||0)+co}
+    if(sv.set.tab==='Upgrades')sv.set.tab='Workshop';delete sv.set.ab;
+    const vl=sv.mods&&sv.mods.vault;if(vl){let al=MOD.buy;for(let i=1;i<vl;i++)al+=MOD.cost(i)*(i%MOD.per===0?MOD.ascend:1);sv.alloy+=al;sv.alloyRefund=(sv.alloyRefund||0)+al;delete sv.mods.vault;
+      for(const s in sv.modEq)if(sv.modEq[s]==='vault')sv.modEq[s]=null}}
+  // 1.79: Workshop presets. The live build is always save.ws; wsp.p[wsp.on].ws is only filled while a preset isn't active
+  if(!sv.wsp||!Array.isArray(sv.wsp.p))sv.wsp={on:0,p:[]};
+  for(let i=sv.wsp.p.length;i<WS_PRESETS;i++)sv.wsp.p.push({n:'Build '+(i+1),ws:{}});
+  if(!(sv.wsp.on>=0&&sv.wsp.on<WS_PRESETS))sv.wsp.on=0;
   // removed research: refund its shards (shown once as a toast)
   for(const k of Object.keys(sv.lab||{}))if(LAB_GONE[k]){const [c0,g]=LAB_GONE[k];let sh=0;for(let i=0;i<sv.lab[k];i++)sh+=c0*g**i;delete sv.lab[k];if(sh){sv.shards+=sh;sv.shardRefund=(sv.shardRefund||0)+sh}}
 for(const k of Object.keys(sv.cards)){if(CK[k])continue;const l=sv.cards[k];back+=CARD.buy;for(let i=0;i<l-1;i++)back+=CARD.up[i];delete sv.cards[k]}

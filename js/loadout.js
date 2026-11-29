@@ -5,7 +5,7 @@ const modRarity=l=>Math.min(RARITY.length-1,Math.floor((Math.max(1,l)-1)/MOD.per
 const modMain=(m,l)=>m.mul?`+${PC(m.per*l)} ${m.st==='aspd'?'attack speed':SK[m.st].n.toLowerCase()}`:m.st==='crit'?`+${(m.per*l*100).toFixed(1)}% crit chance`:`+${fmt(m.per*l)}${SK[m.st].u||''} ${SK[m.st].n.toLowerCase()}`;
 const modCost=l=>MOD.cost(l)*(l%MOD.per===0?MOD.ascend:1); // l → l+1; crossing into a new rarity costs more
 function loadoutFx(){
-  const F={mul:{},add:{},slowAura:0,slowHit:0,revive:0,rush:0,eliteDmg:0,multi:0,interest:0,drop:0};
+  const F={mul:{},add:{},slowAura:0,slowHit:0,revive:0,rush:0,eliteDmg:0,multi:0,drop:0};
   for(const s of ST){F.mul[s.k]=1;F.add[s.k]=0}
   for(const k of save.cardEq){const c=CK[k],l=cardLv(k);if(c&&l)c.fx(F,c.v[l-1])}
   if(!MOD.off)for(const sl of MOD_SLOTS){const m=MK[save.modEq[sl.k]],l=m&&modLv(m.k);if(!l)continue;
@@ -79,7 +79,23 @@ function respec(key){const [kind,k]=key.split(':'),{cur,v}=respecValue(key);if(!
   else if(kind==='mod'){delete save.mods[k];const s=MK[k].s;if(save.modEq[s]===k)save.modEq[s]=null;save.alloy+=v}
   save.stats.respecs=(save.stats.respecs||0)+1;toast(`Refunded ${fmt(v)} ${cur==='coin'?'coins':cur==='chip'?'chips':'alloy'}`);
   persist();if(run&&!run.over)recalc();loSig='';buildPanel();if(typeof buildUltBar==='function')buildUltBar()}
+// ---- Workshop presets: switching refunds the live build at today's prices and buys the chosen one back at the same prices, so
+// it's free. If the coins somehow don't cover it (they always should: coins are only spent here), it buys the cheapest levels it can.
+const wsValue=ws=>{const d=1-labVal('disc');let v=0;for(const s of ST)for(let i=0;i<(ws[s.k]||0);i++)v+=upCost(s,i)*d;return v};
+function usePreset(j){const W=save.wsp;if(j===W.on||!W.p[j])return;
+  W.p[W.on].ws={...save.ws};let bank=save.coins+wsValue(save.ws);const want=W.p[j].ws||{},d=1-labVal('disc');
+  const need=wsValue(want),got={};
+  if(need<=bank*(1+1e-9)){for(const s of ST)if(want[s.k])got[s.k]=want[s.k];bank=Math.max(0,bank-need)}
+  else{for(;;){let best=null,bc=Infinity;for(const s of ST){const l=got[s.k]||0;if(l<(want[s.k]||0)){const c=upCost(s,l)*d;if(c<bc){bc=c;best=s}}}
+    if(!best||bc>bank)break;bank-=bc;got[best.k]=(got[best.k]||0)+1}
+    toast('Not enough coins for all of '+W.p[j].n+': bought what it could')}
+  save.ws=got;save.coins=bank;W.p[j].ws={};W.on=j;
+  persist();if(run&&!run.over)recalc();buildPanel()}
+function renamePreset(){const W=save.wsp,p=W.p[W.on],n=prompt('Name this build',p.n);if(n==null)return;
+  const t=n.trim().slice(0,20);if(t){p.n=t;persist();buildPanel()}}
 // the refund button: tap once to see the amount, again to confirm
 const respecBtn=(key,label)=>{const {cur,v}=respecValue(key);return v?`<button class="respec" data-respec="${key}" title="Undo every purchase here for a full refund">${label} <span class="${cur}">+${fmt(v)}</span></button>`:''};
 if(save.refund){toast(`Refunded ${fmt(save.refund)} chips for removed upgrades`);delete save.refund;persist()}
+if(save.coinRefund){toast(`Refunded ${fmt(save.coinRefund)} coins for removed Workshop upgrades`);delete save.coinRefund;persist()}
+if(save.alloyRefund){toast(`Refunded ${fmt(save.alloyRefund)} alloy for the removed Vault module`);delete save.alloyRefund;persist()}
 if(save.shardRefund){toast(`Refunded ${fmt(save.shardRefund)} shards for removed research`);delete save.shardRefund;persist()}

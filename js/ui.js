@@ -21,7 +21,7 @@ $('verTag').textContent='v'+APP_VERSION;$('verTag').href=CHANGELOG_URL;
 const TX=(id,t)=>{const e=$(id);t=String(t);if(e.textContent!==t)e.textContent=t};
 function hud(){
   TX('hTier',run?run.tier:'–');TX('hWave',run?(run.wave>=CFG.finalWave&&!run.over?`${run.wave} · ${fmt(aliveN)} left`:run.wave):'–');
-  TX('hCash',run?fmt(run.cash):'0');TX('hCoins',fmt(save.coins));TX('hShards',fmt(save.shards));$('shardChip').hidden=!shardsOn();
+  TX('hCoins',fmt(save.coins));TX('hShards',fmt(save.shards));$('shardChip').hidden=!shardsOn();
   TX('hChips',fmt(save.chips));$('chipChip').hidden=!(save.chips>0||save.stats.chips>0);TX('hAlloy',fmt(save.alloy));$('alloyChip').hidden=!(save.alloy>0||save.stats.alloy>0);
   {const w=run?run.wave:1,t=run?run.tier:ovTier,e=enemyStats('basic',w,t);
    TX('eHp',fmt(e.hp));TX('eAtk',fmt(e.atk));TX('eSpd',fmt(e.spd));TX('eWt',fmt(e.weight));
@@ -46,15 +46,15 @@ function showOv(kind){
   const ov=$('ov'),c=$('ovCard');if(!kind){ov.hidden=true;return}ov.hidden=false;
   ovTier=Math.min(ovTier,save.tierMax);
   c.className='card'+(kind==='start'?' big':'');
-  if(kind==='start')c.innerHTML=`<h2>Hold the center</h2><p>Your spire fires automatically. Spend cash on upgrades during a run; coins carry over to the Workshop. Each tier multiplies enemy health, attack and coins; the exact numbers for the selected tier are below.</p>${tierPicker()}${tierInfo(ovTier)}
+  if(kind==='start')c.innerHTML=`<h2>Hold the center</h2><p>Your spire fires automatically. Kills earn coins; spend them in the Workshop on permanent upgrades. Each tier multiplies enemy health, attack and coins; the exact numbers for the selected tier are below.</p>${tierPicker()}${tierInfo(ovTier)}
     <div class="obtns"><button id="toWs">Workshop · <span class="coin">${fmt(save.coins)}</span></button><button id="toHist">Records</button><button id="toHelp">How to play</button></div><button class="go" id="goBtn">Start tier ${ovTier}</button>`;
   else if(kind==='paused'){const R=run,m=Math.floor(R.time/60),s=Math.floor(R.time%60);
-    c.innerHTML=`<h2>Paused</h2><p>Tier ${R.tier} · wave ${R.wave} · ${m}m ${s}s</p><div class="grid2"><div><span>Coins this run</span><b class="coin">${fmt(R.coins)}</b></div><div><span>Kills</span>${fmt(R.kills)}</div>${R.tm.shard?`<div><span>Shards at the end</span><b class="shard">${fmt(runShards(R))}</b></div>`:''}<div><span>Cash</span><b class="cash">${fmt(R.cash)}</b></div><div><span>Health</span>${fmt(Math.max(0,R.hp))} / ${fmt(R.s.health)}</div></div>
+    c.innerHTML=`<h2>Paused</h2><p>Tier ${R.tier} · wave ${R.wave} · ${m}m ${s}s</p><div class="grid2"><div><span>Coins this run</span><b class="coin">${fmt(R.coins)}</b></div><div><span>Kills</span>${fmt(R.kills)}</div>${R.tm.shard?`<div><span>Shards at the end</span><b class="shard">${fmt(runShards(R))}</b></div>`:''}<div><span>Health</span>${fmt(Math.max(0,R.hp))} / ${fmt(R.s.health)}</div></div>
     <button class="go" id="resumeBtn">Resume</button><button id="endBtn" class="danger" style="width:100%;margin-top:8px">End run</button>`}
   else{const R=run,m=Math.floor(R.time/60),s=Math.floor(R.time%60);
     // after a run: the same screen as the start, with a compact summary of the run on top
     c.className='card big';
-    c.innerHTML=`<div class="lastrun"><div class="lrh"><b>${R.won?`Tier ${R.tier} cleared!`:`${R.quit?'Ended':'Fell'} on wave ${R.wave}`}</b><span>Tier ${R.tier} · best ${save.best[R.tier]||0} · ${m}m ${s}s</span>${save.hist[0]&&save.hist[0].d?'<button id="toRun" class="lrd">Details ›</button>':''}</div><div class="grid2 lrg"><div><span>Coins earned</span>${fmt(R.coins)}</div><div><span>Coins per hour</span>${fmt(R.cph)}${R.newBest?' · new best':R.time<CFG.offlineMinRun?' · too short to count':''}</div>${R.tier>=2?`<div><span>Shards earned</span><b class="shard">${fmt(R.shards)}</b> <small>${fmt(R.sph)}/h${R.newBestS?' · new best':''}</small></div>`:''}${R.chips?`<div><span>Chips earned</span><b class="chip">${fmt(R.chips)}</b></div>`:''}${R.alloy?`<div><span>Alloy earned</span><b class="alloy">${fmt(R.alloy)}</b></div>`:''}<div><span>Kills</span>${fmt(R.kills)}</div>${R.defies?`<div><span>Deaths defied</span>${fmt(R.defies)}</div>`:''}<div><span>Cash earned</span>${fmt(R.cashEarned)}</div></div></div>
+    c.innerHTML=`<div class="lastrun"><div class="lrh"><b>${R.won?`Tier ${R.tier} cleared!`:`${R.quit?'Ended':'Fell'} on wave ${R.wave}`}</b><span>Tier ${R.tier} · best ${save.best[R.tier]||0} · ${m}m ${s}s</span>${save.hist[0]&&save.hist[0].d?'<button id="toRun" class="lrd">Details ›</button>':''}</div><div class="grid2 lrg"><div><span>Coins earned</span>${fmt(R.coins)}</div><div><span>Coins per hour</span>${fmt(R.cph)}${R.newBest?' · new best':R.time<CFG.offlineMinRun?' · too short to count':''}</div>${R.tier>=2?`<div><span>Shards earned</span><b class="shard">${fmt(R.shards)}</b> <small>${fmt(R.sph)}/h${R.newBestS?' · new best':''}</small></div>`:''}${R.chips?`<div><span>Chips earned</span><b class="chip">${fmt(R.chips)}</b></div>`:''}${R.alloy?`<div><span>Alloy earned</span><b class="alloy">${fmt(R.alloy)}</b></div>`:''}<div><span>Kills</span>${fmt(R.kills)}</div>${R.defies?`<div><span>Deaths defied</span>${fmt(R.defies)}</div>`:''}</div></div>
     <h2>Next run</h2>${tierPicker()}${tierInfo(ovTier)}
     <div class="obtns"><button id="toWs">Workshop · <span class="coin">${fmt(save.coins)}</span></button><button id="toHist">Records</button><button id="toHelp">How to play</button></div>
     <button class="go" id="goBtn">${autoTimer?`Start tier ${ovTier} · auto in <span id="autoTxt">${autoLeft}</span>s`:`Start tier ${ovTier}`}</button>${autoTimer?'<button id="stopAuto" style="width:100%;margin-top:8px">Stay on this screen</button>':''}`}
@@ -71,19 +71,20 @@ $('ovCard').addEventListener('click',e=>{
   else if(t.id==='toHist'){hTab='runs';hDetail=-1;openModal('history')}
   else if(t.id==='toRun'){hTab='runs';hDetail=save.hist[0].at;openModal('history')}
 });
-const TABS=['Upgrades','Workshop','Lab','Equipment','Ultimates','Modules'];
-const ui={tab:TABS.includes(save.set.tab)?save.set.tab:'Upgrades',mult:[1,10,'Max'].includes(save.set.mult)?save.set.mult:1};let rows=[];
+const TABS=['Workshop','Lab','Equipment','Ultimates','Modules'];
+const ui={tab:TABS.includes(save.set.tab)?save.set.tab:'Workshop',mult:[1,10,'Max'].includes(save.set.mult)?save.set.mult:1};let rows=[];
 const GROUPS=['Attack','Defense','Utility'];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function buildTabs(){$('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t}" class="${t===ui.tab?'on':''}">${t}</button>`).join('')}
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(t){ui.tab=save.set.tab=t.dataset.tab;persist();buildPanel()}});
-function plan(s,ws){
-  const r=run?run.lv[s.k]||0:0,w=save.ws[s.k]||0,lv=ws?w:r,dk=ws?1-labVal('disc'):1,pc=l=>upCost(s,l,ws)*dk;
-  const bank=ws?save.coins:(run&&!run.over?run.cash:0),lim=ui.mult==='Max'?1000:ui.mult;
+function plan(s){
+  const w=save.ws[s.k]||0,dk=1-labVal('disc'),pc=l=>upCost(s,l)*dk;
+  const bank=save.coins,lim=ui.mult==='Max'?1000:ui.mult;
   let n=0,tot=0;
-  while(n<lim){if(ws?capped(s,0,w+n):capped(s,r+n,w))break;const c=pc(lv+n);if(ui.mult==='Max'&&tot+c>bank)break;tot+=c;n++}
-  const isCap=ws?capped(s,0,w):capped(s,r,w);
-  let show=n,cost=tot;if(n===0&&!isCap){show=1;cost=pc(lv)}
-  const cur=ws?valAt(s,0,w):valAt(s,r,w),nxt=ws?valAt(s,0,w+show):valAt(s,r+show,w);
+  while(n<lim){if(capped(s,w+n))break;const c=pc(w+n);if(ui.mult==='Max'&&tot+c>bank)break;tot+=c;n++}
+  const isCap=capped(s,w);
+  let show=n,cost=tot;if(n===0&&!isCap){show=1;cost=pc(w)}
+  const cur=valAt(s,w),nxt=valAt(s,w+show);
   return{n,cost,show,cur,nxt,isCap,ok:n>0&&tot<=bank};
 }
 function buildPanel(){
@@ -103,11 +104,9 @@ function buildPanel(){
   const sec=GROUPS.includes((save.set.sub||{})[ui.tab])?save.set.sub[ui.tab]:'Attack';
   let h=multsHtml()
     +`<div class="subs">${GROUPS.map(g=>`<button data-sub="${g}" class="${g===sec?'on':''}">${g}</button>`).join('')}</div>`;
+  if(ws){const W=save.wsp;h=`<div class="presets"><div class="subs">${W.p.map((p,i)=>`<button data-preset="${i}" class="${i===W.on?'on':''}" title="${esc(p.n)}">${esc(p.n)}</button>`).join('')}</div><button data-act="renamePreset" class="ren" title="Rename this build">✎</button></div>`+h;}
   if(ws){h+='<p class="note">Permanent upgrades, paid in coins. They apply to every run, including the one in progress. Values shown are your starting values.</p>'+`<p class="note">Offline rate: <b class="coin">${fmt(offlineRate())} coins/hour</b>${save.bestSph?` · <b class="shard">${fmt(offlineShardRate())} shards/hour</b>`:''}${save.bestChph?` · <b class="chip">${fmt(offlineChipRate())} chips/hour</b>`:''}</p>`;
     h+=`<div class="rack">${ST.filter(s=>s.g===sec).map(rowHtml).join('')}</div>`+respecBtn('ws:'+sec,`Refund all ${sec.toLowerCase()} upgrades`)}
-  else{h+=!run||run.over?'<p class="note">Start a run to buy in-run upgrades.</p>':'<p class="note">Paid in cash, which resets every run.</p>';
-    if(labLv('auto'))h+=`<label class="ab abs"><input type="checkbox" data-ab="${sec}" ${save.set.ab[sec]?'checked':''}> Auto-buy ${sec.toLowerCase()} upgrades</label>`;
-    h+=`<div class="rack">${ST.filter(s=>s.g===sec&&!s.ws).map(rowHtml).join('')}</div>`}
   P.innerHTML=h;
   rows=[...P.querySelectorAll('.row')].map(r=>({s:SK[r.dataset.k],v:r.querySelector('.v'),b:r.querySelector('.buy')}));
   refreshPanel();
@@ -132,22 +131,24 @@ function refreshPanel(){
   if(ws){const P=$('panel'),rb=P.querySelector('[data-respec^="ws:"]'),key='ws:'+(GROUPS.includes((save.set.sub||{}).Workshop)?save.set.sub.Workshop:'Attack');
     if(!rb||!rb.dataset.arm){const html=respecBtn(key,`Refund all ${key.slice(3).toLowerCase()} upgrades`);
       if(rb){if(rb.outerHTML!==html){if(html)rb.outerHTML=html;else rb.remove()}}else if(html)P.insertAdjacentHTML('beforeend',html)}}
-  for(const r of rows){const p=plan(r.s,ws);
+  for(const r of rows){const p=plan(r.s);
     const vt=p.isCap?fv(r.s,p.cur)+' (max)':`${fv(r.s,p.cur)} → ${fv(r.s,p.nxt)}`;if(r.v.textContent!==vt)r.v.textContent=vt;
     if(r.b.disabled===p.ok)r.b.disabled=!p.ok;
     const html=p.isCap?'Max':`<span class="q">+${p.show}</span>${fmt(p.cost)}`;
     if(r.b.innerHTML!==html)r.b.innerHTML=html;
-    r.b.classList.toggle('coin',ws);r.b.classList.toggle('cash',!ws)}
+    r.b.classList.add('coin')}
 }
 $('panel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.respec){if(b.dataset.arm)return respec(b.dataset.respec);b.dataset.arm=1;b.classList.add('arm');b.firstChild.textContent='Tap again to refund ';return}
+  if(b.dataset.preset!=null)return usePreset(+b.dataset.preset);
+  if(b.dataset.act==='renamePreset')return renamePreset();
   if(b.dataset.sub){save.set.sub=Object.assign({},save.set.sub,{[ui.tab]:b.dataset.sub});persist();return buildPanel()}
   if(b.dataset.mult){ui.mult=save.set.mult=b.dataset.mult==='Max'?'Max':+b.dataset.mult;persist();return buildPanel()}
   if(b.dataset.lab){const l=LK[b.dataset.lab],p=labPlan(l);if(!p.ok)return;save.shards-=p.cost;save.lab[l.k]=p.lv+p.n;save.stats.lab+=p.n;save.stats.labShards+=p.cost;persist();
-    if(l.k==='speed')buildSpeeds();if(l.k==='auto')toast('Auto-buy toggles added to the Upgrades tab');refreshPanel();return}
-  if(b.dataset.k){const s=SK[b.dataset.k],ws=ui.tab==='Workshop',p=plan(s,ws);if(!p.ok)return;
-    if(ws){save.coins-=p.cost;save.ws[s.k]=(save.ws[s.k]||0)+p.n;save.stats.wsUps+=p.n;save.stats.wsCoins+=p.cost;persist()}else{const free=buyRun(s,p.n);if(free)toast(free>1?`${free} levels were free!`:'Free upgrade!')}
+    if(l.k==='speed')buildSpeeds();refreshPanel();return}
+  if(b.dataset.k){const s=SK[b.dataset.k],p=plan(s);if(!p.ok)return;
+    save.coins-=p.cost;save.ws[s.k]=(save.ws[s.k]||0)+p.n;save.stats.wsUps+=p.n;save.stats.wsCoins+=p.cost;persist();
     recalc();refreshPanel();return}
 });
 function settingsHtml(){return`<div class="set">
@@ -175,7 +176,7 @@ function settingsClick(b){
 function optChange(e){if(e.target.id==='optDn')save.set.dmgNums=e.target.checked;if(e.target.id==='optPf')save.set.perf=e.target.checked;
   if(e.target.id==='optAuto'){save.set.auto=e.target.checked;if(!save.set.auto&&autoTimer){stopAuto();if(run&&run.over)showOv('over')}}
   if(e.target.id==='optDelay')save.set.autoDelay=+e.target.value;
-  if(e.target.dataset.ab)save.set.ab[e.target.dataset.ab]=e.target.checked;persist()}
+  persist()}
 $('panel').addEventListener('change',optChange);
 // ---- modals: settings (gear) and help (?) ----
 const modal=$('modal'),mBody=$('mBody');let modalKind=null;
@@ -190,11 +191,11 @@ function statsHtml(){const S=save.stats,H=save.hist.slice(0,10),recent=H.length?
   <div class="gh">Progress</div>
   ${L('Runs played',fmt(save.runs))}${L('Waves cleared',fmt(S.waves))}${L('Time played',dur(S.time))}${L('Highest tier unlocked',save.tierMax)}
   <div class="gh">Earnings</div>
-  ${L('Coins earned (runs)',fmt(S.coins),'coin')}${L('Coins earned offline',fmt(S.offCoins),'coin')}${L(`Recent coins per hour (last ${H.length===1?'run':(H.length||10)+' runs'})`,fmt(recent),'coin')}${L('Best coins per hour (offline rate)',fmt(save.bestCph),'coin')}${L('Cash earned',fmt(S.cash),'cash')}${L('Shards earned',fmt(S.shards),'shard')}${L('Shards earned offline',fmt(S.offShards),'shard')}${L('Best shards per hour',fmt(save.bestSph),'shard')}${L('Chips earned',fmt(S.chips),'chip')}${L('Chips earned offline',fmt(S.offChips||0),'chip')}${L('Best boss chips per hour (offline rate)',fmt(save.bestChph||0),'chip')}${L('Alloy earned',fmt(S.alloy),'alloy')}
+  ${L('Coins earned (runs)',fmt(S.coins),'coin')}${L('Coins earned offline',fmt(S.offCoins),'coin')}${L(`Recent coins per hour (last ${H.length===1?'run':(H.length||10)+' runs'})`,fmt(recent),'coin')}${L('Best coins per hour (offline rate)',fmt(save.bestCph),'coin')}${L('Shards earned',fmt(S.shards),'shard')}${L('Shards earned offline',fmt(S.offShards),'shard')}${L('Best shards per hour',fmt(save.bestSph),'shard')}${L('Chips earned',fmt(S.chips),'chip')}${L('Chips earned offline',fmt(S.offChips||0),'chip')}${L('Best boss chips per hour (offline rate)',fmt(save.bestChph||0),'chip')}${L('Alloy earned',fmt(S.alloy),'alloy')}
   <div class="gh">Combat</div>
   ${L('Damage dealt',fmt(S.dmg))}${L('Thorns damage',fmt(S.thorn))}${L('Damage taken',fmt(S.taken))}${L('Enemies destroyed',fmt(save.kills))}${L('Elites destroyed',fmt(S.elite))}${L('Bosses destroyed',fmt(S.boss))}${L('Shots fired',fmt(S.shots))}${L('Multishot volleys',fmt(S.multi))}${L('Shot bounces',fmt(S.bounces))}${L('Damage absorbed by barrier',fmt(S.absorbed))}${L('Super crits',fmt(S.supers))}${L('Knockbacks',fmt(S.kbs))}${L('Deaths defied',fmt(S.defies))}${L('Second Winds',fmt(S.winds||0))}${L('Ultimates fired',fmt(S.ultUses))}${L('Health from lifesteal',fmt(S.stolen))}${L('Critical hits',fmt(S.crits)+(S.shots?` (${pct(S.crits/S.shots)})`:''))}${L('Hits blocked by shields',fmt(S.blocked))}
   <div class="gh">Upgrades</div>
-  ${L('In-run upgrades bought',fmt(S.ups))}${L('Free upgrades',fmt(S.freeUps))}${L('Workshop upgrades',fmt(S.wsUps))}${L('Workshop coins spent',fmt(S.wsCoins),'coin')}${L('Research completed',fmt(S.lab))}${L('Lab shards spent',fmt(S.labShards),'shard')}${L('Equipment owned',CARDS.filter(c=>cardLv(c.k)).length+' / '+CARDS.length)}${L('Chips spent',fmt(S.chipsSpent||0),'chip')}${L('Modules owned',MODS.filter(m=>modLv(m.k)).length+' / '+MODS.length)}${L('Alloy spent',fmt(S.alloySpent||0),'alloy')}
+  ${L('Workshop upgrades',fmt(S.wsUps))}${L('Workshop coins spent',fmt(S.wsCoins),'coin')}${L('Research completed',fmt(S.lab))}${L('Lab shards spent',fmt(S.labShards),'shard')}${L('Equipment owned',CARDS.filter(c=>cardLv(c.k)).length+' / '+CARDS.length)}${L('Chips spent',fmt(S.chipsSpent||0),'chip')}${L('Modules owned',MODS.filter(m=>modLv(m.k)).length+' / '+MODS.length)}${L('Alloy spent',fmt(S.alloySpent||0),'alloy')}
   <div class="gh">By tier</div>
   <table class="etab"><thead><tr><th>Tier</th><th>Best wave</th><th>Runs</th><th>Coins</th><th>Best/h</th></tr></thead><tbody>${tiers.map(t=>{const T=S.tiers[t]||{runs:0,coins:0,cph:0};
     return`<tr><td>Tier ${t}</td><td>${save.best[t]||0}</td><td>${fmt(T.runs)}</td><td>${fmt(T.coins)}</td><td>${fmt(T.cph)}</td></tr>`}).join('')||'<tr><td colspan="5">No runs yet</td></tr>'}</tbody></table>
@@ -249,7 +250,7 @@ function runDetailHtml(h,top,n){const D=h.d,K=D.killer,nm=k=>ET[k]?ET[k].n:k,ic=
   ${T.length?`<div class="gh">Damage taken · ${fmt(tot)}</div><div class="dmgby">${T.map(([k,d])=>`<div class="db">${ic(k)}<span>${nm(k)}</span><i style="--w:${(d/T[0][1]*100).toFixed(1)}%"></i><b>${fmt(d)}</b><small>${pct(d/tot)}</small></div>`).join('')}</div>`:''}
   ${F.length?`<div class="gh">On the field at the end · ${F.reduce((a,b)=>a+b[1],0)}</div><div class="field">${F.map(([k,c])=>`<span title="${nm(k)}">${ic(k)}<b>${c}</b> ${nm(k)}</span>`).join('')}</div>`:''}
   <div class="gh">Equipment</div><p class="note">${D.eq.length?D.eq.map(([k,l])=>`<b>${CK[k]?CK[k].n:k}</b> ${stars(l)}`).join(' · '):'None equipped'}</p>
-  <div class="gh">Spire at the end</div><p class="note">Workshop and ${fmt(D.ups)} in-run upgrade levels included.</p>${statGrid(v,null)}`}
+  <div class="gh">Spire at the end</div><p class="note">Workshop upgrades included.</p>${statGrid(v,null)}`}
 $('eBtn').addEventListener('click',()=>modalKind==='enemies'?closeModal():openModal('enemies'));
 let eTabW=0,eTabT=0,eTab='wave',eSig='';
 const pct=v=>(v*100).toFixed(v<.1&&v>0?1:0)+'%';
@@ -257,7 +258,7 @@ function enemyHtml(){const live=run&&!run.over,w=eTabW=live?run.wave:1,t=eTabT=l
   $('mTitle').textContent=`Tier ${t} · Wave ${w}`;
   const tabs=`<div class="mults"><button data-etab="wave" class="${eTab==='wave'?'on':''}">Wave info</button><button data-etab="spire" class="${eTab==='spire'?'on':''}">Your spire</button></div>`;
   if(eTab==='spire')return tabs+spireHtml();
-  const cb=live?run.s.coinBonus:valAt(SK.coinBonus,0,save.ws.coinBonus||0),pc=poolChances(w,t),boss=w%CFG.bossEvery===0,nextBoss=Math.ceil(w/CFG.bossEvery)*CFG.bossEvery,tm=CFG.tier(t);
+  const cb=live?run.s.coinBonus:valAt(SK.coinBonus,save.ws.coinBonus||0),pc=poolChances(w,t),boss=w%CFG.bossEvery===0,nextBoss=Math.ceil(w/CFG.bossEvery)*CFG.bossEvery,tm=CFG.tier(t);
   // one row per rank pool with its spawn chance, then its types (chances are per pool, split evenly between the types that have arrived)
   const row=k=>{const d=ET[k],e=enemyStats(k,w,t),on=isBoss(d)?boss:typeOn(d,w,t);
     const when=isBoss(d)?(boss?'this wave':`wave ${nextBoss}`):on?'':t<rankTier(d)?`from tier ${rankTier(d)}`:`from wave ${typeFrom(d,t)}`;
@@ -273,13 +274,14 @@ function enemyHtml(){const live=run&&!run.over,w=eTabW=live?run.wave:1,t=eTabT=l
     <div><span>Wave time left</span><b id="wiTime">${live&&run.wave>=CFG.finalWave?'final wave':live?Math.ceil(run.waveLen-run.waveT)+' s':CFG.waveLen+' s'}</b> <small>of ${live?+run.waveLen.toFixed(1):CFG.waveLen} s (spawning for the first ${live?+run.spawnLen.toFixed(1):CFG.spawnLen} s)</small></div>
     <div><span>Spawned this wave</span><b id="wiSpawned">${live?run.spawned:0}</b> <small>of ${cnt}</small></div>
     <div><span>Enemies on the field</span><b id="wiAlive">${live?enemies.filter(e=>!e.dead).length:0}</b> <small>of ${fmt(CFG.enemyCap)} max</small></div>
+    <div><span>Best wave on tier ${t}</span><b>${(save.best[t]||0).toLocaleString()}</b> ${(save.best[t]||0)>=CFG.finalWave?`<span class="tag">wave ${CFG.finalWave.toLocaleString()} reached</span>${save.cleared[t]?` <span class="tag">cleared ×${save.cleared[t]}</span>`:''}`:`<small>of ${CFG.finalWave.toLocaleString()} · ${(CFG.finalWave-(save.best[t]||0)).toLocaleString()} to go</small>`}</div>
     <div><span>Next boss</span><b>${boss?'this wave':'wave '+nextBoss}</b></div>
     <div><span>Growth next wave</span><b>♥ +${(100*(CFG.hpMul(w+1)/CFG.hpMul(w)-1)).toFixed(1)}% · ⚔ +${(100*(CFG.dmgMul(w+1)/CFG.dmgMul(w)-1)).toFixed(1)}%</b></div>
     <div><span>Tier ${t} multiplier</span><b>♥ ×${fmt(tm.hp)} · ⚔ ×${fmt(tm.dmg)} · ⚖ ×${fmt(tm.wt)} · » ×${fmt(tm.spd)} · <span class="coin">coins ×${fmt(tm.coin)}</span></b></div>
   </div>`}
-function spireStats(){const live=run&&!run.over;const v={};for(const s of ST)v[s.k]=live?run.s[s.k]:valAt(s,0,save.ws[s.k]||0);return{live,v}}
+function spireStats(){const live=run&&!run.over;const v={};for(const s of ST)v[s.k]=live?run.s[s.k]:valAt(s,save.ws[s.k]||0);return{live,v}}
 function spireHtml(){const {live,v}=spireStats();eSig=JSON.stringify(v)+(live?Math.round(run.hp):'');
-  return`<p class="note">${live?'Current values in this run, Workshop and in-run upgrades included.':'Your starting values (Workshop). Start a run to see in-run upgrades added.'}</p>${statGrid(v,live?run.hp:null,!live)}`}
+  return`<p class="note">${live?'Current values in this run (Workshop, plus Equipment and Ultimate effects).':'Your values from the Workshop. Equipment and Ultimates add to them in a run.'}</p>${statGrid(v,live?run.hp:null,!live)}`}
 // hp: current health (null = don't show); ws: include Workshop-only stats
 function statGrid(v,hp,ws){const dps=v.damage*v.aspd*critX(v);
   return`<div class="grid2 winfo"><div><span>Damage per second</span><b>${fmt(dps)}</b> <small>average, crits included</small></div><div><span>Health</span><b>${hp!=null?fmt(Math.max(0,hp))+' / ':''}${fmt(v.health)}</b></div></div>
@@ -313,19 +315,18 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
       `<b>Milestones</b> pay a bonus the first time you reach certain waves on each tier (${MILESTONES.length} per tier). See Records → Milestones.`]))+
     sec('Targeting',ul([`Tap 🎯 <b>Target</b> under the arena to choose who the spire shoots first.`,`Drag enemy types above <b>Closest</b> to shoot them first, top to bottom. Everything below is shot closest-first.`]))+
     sec('Controls',ul([`<b>Space</b> pauses.`,`<b>Number keys</b> pick a game speed.`,`<b>Esc</b> closes this window.`]));
-  if(k==='upgrades')return sec('Three ways to get stronger',ul([`<b>Upgrades</b> tab: bought with <b class="cash">cash</b> during a run. Gone when the run ends.`,
-      `<b>Workshop</b>: bought with <b class="coin">coins</b>. Permanent: these are your starting levels in every run, and in-run levels stack on top.`,
-      `<b>Lab</b>: bought with <b class="shard">shards</b>. Faster game speeds, Equipment slots, cheaper Workshop, auto-buy, and research with no cap. Can't be refunded.`]))+
-    sec('Attack',ul([`<b>Damage</b>, <b>attack speed</b>, <b>range</b> (no cap: only the price limits it; past Workshop level ${SK.range.sw[0]} and in-run level ${SK.range.sc[0]} each range level's price climbs faster and faster).`,`<b>Crits</b> multiply a shot; <b>super crits</b> multiply a crit again. Both chances go past 100%: every shot then crits (or super crits), and the extra boosts the bonus, so 150% crit chance gives 1.5× the crit damage bonus.`,
+  if(k==='upgrades')return sec('Ways to get stronger',ul([`<b>Workshop</b>: bought with <b class="coin">coins</b>. Permanent, and applies to every run, including the one in progress. There are no upgrades to buy during a run: a run is a test of your build.`,
+      `<b>Lab</b>: bought with <b class="shard">shards</b>. Faster game speeds, Equipment slots, cheaper Workshop, and research with no cap. Can't be refunded.`,
+      `<b>Equipment</b> and <b>Ultimates</b>: bought with <b class="chip">chips</b>.`]))+
+    sec('Attack',ul([`<b>Damage</b>, <b>attack speed</b>, <b>range</b> (no cap: only the price limits it; past level ${SK.range.sw[0]} each level's price climbs faster and faster).`,`<b>Crits</b> multiply a shot; <b>super crits</b> multiply a crit again. Both chances go past 100%: every shot then crits (or super crits), and the extra boosts the bonus, so 150% crit chance gives 1.5× the crit damage bonus.`,
       `<b>Damage per distance</b>: more damage for every metre to the target.`,`<b>Multishot</b>: a chance to also fire at more enemies in range.`,
       `<b>Bounce shots</b>: a chance for a shot to hop on to more enemies after it hits (bounce range is at most 40% of your range).`]))+
     sec('Defense',ul([`<b>Health</b> and <b>regen</b>.`,`<b>Barrier</b>: a shield in front of your health (the blue bar). Once broken it comes back full after a timer.`,
       `<b>Defense</b>: cuts the damage you take.`,`<b>Thorns</b>: every enemy attack hits the attacker back for part of its max health (up to 99%). Super Elites resist 50%, Special Elites and Bosses 70%. Boss spikes don't trigger it.`,
       `<b>Lifesteal</b>: heals by a share of the damage your shots deal.`,`<b>Death defy</b>: a chance to survive a killing hit.`,`<b>Knockback</b>: a chance for hits to shove enemies away (heavier ones move less).`]))+
-    sec('Utility',ul([`More <b>cash</b> and <b>coins</b> per kill, and cash interest each wave.`,`A chance for in-run levels to be <b>free</b>.`]))+
-    sec('Tips',ul([`Use <b>×1 / ×10 / Max</b> at the top of a tab to buy several levels at once.`,`<b>Respec</b>: every Workshop section, Ultimate and piece of Equipment has a refund button that gives back everything spent on it. Tap once to see the amount, again to confirm.`]));
+    sec('Utility',ul([`More <b>coins</b> per kill.`]))+
+    sec('Tips',ul([`Use <b>×1 / ×10 / Max</b> at the top of a tab to buy several levels at once.`,`<b>Respec</b>: every Workshop section, Ultimate and piece of Equipment has a refund button that gives back everything spent on it. Tap once to see the amount, again to confirm.`,`<b>Builds</b>: the Workshop has 5 builds. Tap one to switch: your coins come back from the current build and buy the other one at the same prices, so switching is free. Tap ✎ to rename the build you're on.`]));
   if(k==='currencies')return sec('What each one is for',`<table class="htab"><thead><tr><th>Currency</th><th>Comes from</th><th>Spend it on</th></tr></thead><tbody>
-      <tr><td><b class="cash">Cash</b></td><td>Kills, plus interest each wave</td><td>Upgrades tab (resets every run)</td></tr>
       <tr><td><b class="coin">Coins</b></td><td>Kills</td><td>Workshop (permanent)</td></tr>
       <tr><td><b class="shard">Shards</b></td><td>End of a run on tier 2+ (per kill)</td><td>Lab</td></tr>
       <tr><td><b class="chip">Chips</b></td><td>Bosses and milestones</td><td>Ultimates and Equipment</td></tr>

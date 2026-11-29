@@ -6,20 +6,24 @@ const labCost=(l,lv=labLv(l.k))=>l.cost?l.cost(lv):l.c[0]*l.c[1]**lv;
 const speeds=()=>[1,2,3,5,8,12,16,24].filter(s=>s<=labVal('speed'));
 // ================= stats =================
 // maxOfRange: the stat is capped at that share of your current range (bounce range)
-const curRange=()=>run&&run.s&&run.s.range!=null?run.s.range:valAt(SK.range,0,save.ws.range||0);
+const curRange=()=>run&&run.s&&run.s.range!=null?run.s.range:valAt(SK.range,save.ws.range||0);
 // average damage multiplier from crits: 1 + crit × (crit damage − 1) + crit × super crit × crit damage × (super crit damage − 1).
 // Ultimates use it; shots average out to the same thing (see critDmg)
-// price of level lv of stat s, in-run (c) or Workshop (w). sc / sw: past level [0], each further level also costs (1 + [1])× more
+// Workshop price of level lv of stat s. sw: past level [0], each further level also costs (1 + [1])× more
 // than the extra on the one before, so the price climbs faster and faster (range, for now, so huge ranges stay out of reach)
 const steepM=(st,lv)=>st&&lv>st[0]?(1+st[1])**((lv-st[0])*(lv-st[0]+1)/2):1;
-const upCost=(s,lv,ws)=>ws?s.w[0]*s.w[1]**lv*steepM(s.sw,lv):s.c[0]*s.c[1]**lv*steepM(s.sc,lv);
+const upCost=(s,lv)=>s.w[0]*s.w[1]**lv*steepM(s.sw,lv);
 const critX=s=>1+s.crit*(s.critMult-1)+s.crit*s.superCrit*s.critMult*(s.superMult-1);
 // one hit's crit roll (c: 0 none, 1 crit, 2 super crit) and its multiplier. Chances past 100% always proc, and the extra
 // scales the bonus instead: at 150% crit every shot crits for 1 + 1.5 × (crit damage − 1); likewise for super crits
 function critRoll(s){const pc=Math.min(1,s.crit),ps=Math.min(1,s.superCrit);let c=Math.random()<pc?1:0;if(c&&ps>0&&Math.random()<ps)c=2;return c}
 const critDmg=(s,c)=>{if(!c)return 1;const kc=Math.max(1,s.crit),m=1+kc*(s.critMult-1);return c===2?m+kc*Math.max(1,s.superCrit)*s.critMult*(s.superMult-1):m};
 const statMax=s=>s.maxOfRange?curRange()*s.maxOfRange:s.max;
-function valAt(s,r,w){let v=s.mul?s.base*(1+s.ra*r)*s.wm**w:s.base+(s.ra||0)*r+(s.wa||0)*w;const m=statMax(s);if(m!=null)v=Math.min(v,m);return s.min!=null?Math.max(v,s.min):v}
+// wr (multiplying stats): an extra linear factor (1 + wr × level) on top of wm^level; it carries the in-run upgrades' gain, folded in when those were removed
+// capped stats: straight line to the cap at level cl, or (gr) the same share of the gap to gr closed every level; see ST in config.js
+function capVal(s,w){const f=Math.min(1,w/s.cl),end=s.max!=null?s.max:s.min;
+  return s.gr!=null?s.gr+(s.base-s.gr)*((end-s.gr)/(s.base-s.gr))**f:s.base+(end-s.base)*f}
+function valAt(s,w){const F=CFG.fold;let v=s.cl?capVal(s,w):s.mul?s.base*(1+(s.wr||0)*F*w)*s.wm**w:s.base+((s.wa||0)+(s.wf||0)*F)*w;const m=statMax(s);if(m!=null)v=Math.min(v,m);return s.min!=null?Math.max(v,s.min):v}
 // enemies always spawn beyond your range
 const spawnRadius=()=>run&&run.s?Math.max(CFG.spawnR,run.s.range*CFG.spawnRatio,(run.frostR||0)*CFG.frostView):CFG.spawnR; // enemies start outside the Frost Field too
 // the renderer publishes how far the screen reaches (m); spawns start just past the screen edge in their direction,
@@ -29,8 +33,8 @@ function spawnDist(a){const base=spawnRadius();if(!VIEW.hx)return base;
   const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a)),edge=Math.min(c>1e-6?VIEW.hx/c:Infinity,s>1e-6?VIEW.hy/s:Infinity);
   return Math.min(base*2,Math.max(base,edge+CFG.offscreen))}
 const spawnMax=()=>spawnRadius()*2;
-const capped=(s,r,w)=>{const m=statMax(s);if(s.min!=null)return valAt(s,r,w)<=s.min+1e-9;return m!=null&&valAt(s,r,w)>=m-1e-9};
-function recalc(){if(!run)return;const old=run.s?run.s.health:0;run.s={};for(const s of ST)run.s[s.k]=valAt(s,run.lv[s.k]||0,save.ws[s.k]||0);
+const capped=(s,w)=>{const m=statMax(s);if(s.min!=null)return valAt(s,w)<=s.min+1e-9;return m!=null&&valAt(s,w)>=m-1e-9};
+function recalc(){if(!run)return;const old=run.s?run.s.health:0;run.s={};for(const s of ST)run.s[s.k]=valAt(s,save.ws[s.k]||0);
   // cards and modules on top (stat caps still apply)
   const F=loadoutFx();for(const k in F.mul)run.s[k]*=F.mul[k];for(const k in F.add)run.s[k]+=F.add[k];
   for(const s of ST){if(s.max!=null)run.s[s.k]=Math.min(run.s[s.k],s.max);if(s.min!=null)run.s[s.k]=Math.max(run.s[s.k],s.min)}
@@ -50,8 +54,8 @@ function newRun(tier){
   stopAuto();sepBuilt=false;
   for(const e of enemies)ePool.push(e);for(const b of ebs)ebPool.push(b);
   enemies.length=ebs.length=dnums.length=parts.length=tracers.length=0;for(const t of TYPES)typeN[t]=0;aliveN=0;
-  run={tier,wave:1,waveT:0,spawnT:0,spawned:0,lv:{},taken:{},killer:null,fireT:0,kills:0,coins:0,shards:0,chips:0,alloy:0,cashEarned:0,time:0,over:false,tm:CFG.tier(tier)};
-  run.barT=0;recalc();run.hp=run.s.health;run.bar=run.barMax;ultInit();run.cash=run.s.startCash;
+  run={tier,wave:1,waveT:0,spawnT:0,spawned:0,taken:{},killer:null,fireT:0,kills:0,coins:0,shards:0,chips:0,alloy:0,time:0,over:false,tm:CFG.tier(tier)};
+  run.barT=0;recalc();run.hp=run.s.health;run.bar=run.barMax;ultInit();
   paused=false;showOv(null);buildPanel();
 }
 // an enemy type's stats on wave w of tier t (same formulas spawn() uses)
@@ -91,21 +95,20 @@ function spawn(t,x,y){
 }
 function nextWave(){
   const R=run;R.wave++;milestones();R.waveT=R.spawnT=R.spawned=0;
-  const wc=CFG.waveCash(R.wave)*R.s.waveCash;R.cash+=wc;
-  if(R.fx.interest){const it=Math.min(R.cash*R.fx.interest,wc*5);R.cash+=it;save.stats.cash+=it}save.stats.cash+=wc;save.stats.waves++;
+  save.stats.waves++;
   if(R.wave>=CFG.finalWave)toast(`Final wave! Nothing more spawns: destroy the ${fmt(aliveN)} enemies left to clear tier ${R.tier}`);
   else if(R.wave%CFG.bossEvery===0)spawn('boss');
   if((save.best[R.tier]||0)<R.wave)save.best[R.tier]=R.wave;
   if(R.wave>=CFG.tierUnlockWave&&R.tier===save.tierMax){save.tierMax++;persist();toast(`Tier ${save.tierMax} unlocked`)}
 }
-// a smaller Splitter's type data: smaller, and half the coins and cash per split (cached per generation)
+// a smaller Splitter's type data: smaller, and half the coins per split (cached per generation)
 const splitDefs={};
-function splitDef(g){return splitDefs[g]||(splitDefs[g]=Object.assign({},ET.splitter,{sz:ET.splitter.sz*CFG.splitSz**g,cash:ET.splitter.cash/2**g,coin:ET.splitter.coin/2**g}))}
+function splitDef(g){return splitDefs[g]||(splitDefs[g]=Object.assign({},ET.splitter,{sz:ET.splitter.sz*CFG.splitSz**g,coin:ET.splitter.coin/2**g}))}
 function kill(e){
   const R=run;e.dead=true;typeN[e.t]--;aliveN--;R.kills++;save.kills++;
   if(R.ultSt&&R.ultSt.shock>=2&&e.shakenAt!=null&&R.time-e.shakenAt<ULT.shaken)shakeSpread(e); // Shockwave Gold (Aftershock)
   if(R.ultSt&&R.ultSt.grav>=2)gravSiphon(e); // Gravity Well Gold (Siphon)
-  const c=e.d.cash*R.s.cashBonus*CFG.killCash(R.wave),st=save.stats;R.cash+=c;R.cashEarned+=c;st.cash+=c;if(isElite(e.d))st.elite++;else if(isBoss(e.d))st.boss++;
+  const st=save.stats;if(isElite(e.d))st.elite++;else if(isBoss(e.d))st.boss++;
   const k=e.d.coin*R.s.coinBonus*R.tm.coin*CFG.killCoin(R.wave);save.coins+=k;R.coins+=k;st.coins+=k;
   const db=1+R.fx.drop;
   if(isBoss(e.d)){const v=DROPS.chips(R.wave,R.tier)*db;save.chips+=v;R.chips+=v;st.chips+=v}
@@ -179,8 +182,7 @@ function gameOver(quit,won){
 function runSnapshot(R){const st={},field={},r=x=>+x.toPrecision(5);for(const s of ST)if(!s.ws)st[s.k]=r(R.s[s.k]);
   for(const e of enemies)if(!e.dead)field[e.t]=(field[e.t]||0)+1;
   const taken={};for(const k in R.taken)taken[k]=r(R.taken[k]);
-  return{st,taken,field,killer:R.killer&&{...R.killer,hit:r(R.killer.hit),raw:r(R.killer.raw)},eq:save.cardEq.map(k=>[k,cardLv(k)]),
-    ups:Object.values(R.lv).reduce((a,b)=>a+b,0),cash:r(R.cashEarned||0)}}
+  return{st,taken,field,killer:R.killer&&{...R.killer,hit:r(R.killer.hit),raw:r(R.killer.raw)},eq:save.cardEq.map(k=>[k,cardLv(k)])}}
 // ================= simulation (fixed step) =================
 let rankKey='',rankMap=null;
 // target priority: types above 'closest' in save.set.prio are shot first, in order; the rest share one rank (closest first)
@@ -359,15 +361,4 @@ function separate(){
   const tr=CFG.towerR;
   for(let i=0;i<n;i++){if(SS[i]<0)continue;const e=enemies[i];let x=SX[i],y=SY[i];const m=tr+SS[i],d=Math.hypot(x,y);if(d<m&&d>0){x*=m/d;y*=m/d}e.x=SX[i]=x;e.y=SY[i]=y} // never inside the spire
 }
-// ---- in-run purchase: each level rolls its section's free-upgrade chance and costs nothing on a hit ----
-function buyRun(s,n){const r=run.lv[s.k]||0,ch=run.s['free'+s.g]||0;let paid=0,free=0;
-  for(let i=0;i<n;i++){if(ch>0&&Math.random()<ch)free++;else paid+=upCost(s,r+i,0)}
-  run.cash-=paid;run.lv[s.k]=r+n;save.stats.ups+=n;save.stats.freeUps+=free;return free}
-// ---- auto-buyer (runs from the HUD tick) ----
-function autoBuy(){
-  if(!run||run.over||paused||!labLv('auto'))return;let any=false;
-  for(let i=0;i<100;i++){let best=null,bc=Infinity;
-    for(const s of ST){if(s.ws||!save.set.ab[s.g])continue;const r=run.lv[s.k]||0;if(capped(s,r,save.ws[s.k]||0))continue;const c=upCost(s,r,0);if(c<bc){bc=c;best=s}}
-    if(!best||bc>run.cash)break;buyRun(best,1);any=true}
-  if(any)recalc();
-}
+

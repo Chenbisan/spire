@@ -185,4 +185,8 @@ textarea{width:100%;min-height:80px;font:12px/1.4 monospace;background:var(--are
 .tabs{padding:6px}.body{padding:6px 10px}.ctrl{padding:6px 8px}.row{padding:5px 2px}.card{padding:16px}.card h2{font-size:26px}}
 @media(max-width:420px){.ctrl{gap:4px}.ctrl button{padding:0 8px}.ctrl .sp button{min-width:38px;padding:0 4px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
-@container (min-width:640px){.tabs{grid-template-columns:repeat(6,1fr)}}
+@container (min-width:640px){.tabs{grid-template-columns:repeat(5,1fr)}}
+
+.presets{display:flex;gap:6px;align-items:stretch;margin:0 0 8px}.presets .subs{flex:1;margin:0;min-width:0}
+.presets .subs button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:0 4px}
+.presets .ren{min-width:40px;border:1px solid var(--line);border-radius:10px;background:transparent}

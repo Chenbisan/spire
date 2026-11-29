@@ -8,6 +8,8 @@ const CFG={
   arenaR:100, spawnR:110, spawnRatio:1.35, viewRatio:[1.15,1.5,510], frostView:1.1, fadeIn:.5,  // viewRatio: the view fits range × this, growing from [0] at the base range to [1] at [2] m so there's room to see enemies walk in; frostView: the view also fits Frost Field's radius × this, and enemies spawn outside it
   offscreen:25,  // offscreen: how far past the screen edge enemies spawn (m)
    // spawn ring 35% beyond your range; the view fits range ×1.12 so enemies walk in from off-screen; new enemies fade in (game s)
+  fold:1,  // share of the folded in-run gain (wf / wr on stats) the Workshop gives; tuned in sims
+  capCoin:1e7,capGrow:11.5, // capped stats: one level's price a typical buyer pays at tier 2 (measured) and its growth per tier (coins ×8 per tier × ~1.3× longer per tier × the Lab discount); see capLevel
   towerR:14, ebSpd:120,  // ebSpd: Boss spike speed for Frost melt (every other shot is hitscan)
   tierUnlockWave:2500,                     // reach this wave to unlock the next tier (a quarter of the way to the final wave)
   // tier multipliers: one constant step per tier, the same all the way to tier 100 (calibrated with the balance sims on tiers 2-6).
@@ -36,8 +38,7 @@ const CFG={
   // from lateWave to finalWave the mix shifts towards elites: Normal and Veteran spawn chances fall to lateNormal × and Elite and Super Elite ones rise to lateElite ×
   // (about 25% Normal + Veteran / 75% Elite + Super Elite by the final wave, from about 50 / 50)
   lateWave:6000, lateNormal:.5, lateElite:1.5,
-  waveCash:w=>6+w*3,
-  killCash:w=>2*(1+w*.05), killCoin:w=>3.5*(1+w*.03),  // per-kill rewards (× the enemy's own cash/coin); fewer, tougher enemies per wave than before, so each pays more and higher waves pay much more
+  killCoin:w=>3.5*(1+w*.03),  // per-kill rewards (× the enemy's own coin value); fewer, tougher enemies per wave than before, so each pays more and higher waves pay much more
   shardPerKill:.2,           // shards paid when a run ends = kills × this × tier shard multiplier (tier 2+ only)
   offlineMinRun:120,         // a run must last this many game seconds to set the offline rate
   offlineMinAway:60,          // shorter absences pay nothing; there is no upper limit
@@ -55,48 +56,55 @@ const CFG={
   bgTick:250, bgBudget:150, bgMaxGap:5, nearR:60, dotHz:10, boltsDrawn:20, // nearR: a retargeting shot looks this far through the grid first; dotHz: damage-over-time ultimates (Laser, Gravity Well) apply damage this many times per game second // restSteps: a fully blocked enemy waits this many steps before checking for room again; walkMin: slow movers step once they've built up this many metres // sepChecks: safety cap on neighbours checked per enemy per step; simBudget: max ms of simulation per frame
           // enemies keep (sum of sizes × sepGap) apart; sepPush = how hard they shove per step
 };
-// stat: base, ra = per in-run level, wa/wm = per workshop level, c/w = [cost, growth]
+// stat: base, wa/wm = per Workshop level (added / multiplied), w = [cost, growth]. Every stat is a Workshop stat: in-run upgrades and cash
+// were removed in 1.79 and their gain folded in, as each stat's old in-run gain × the in-run levels a run typically had at its midpoint per
+// Workshop level (measured in sims of 1.78: about 1 for most stats, less for capped ones). wf (adding stats) / wr (multiplying stats):
+// that folded gain per level, × CFG.fold
+// Capped stats (1.79): ct = the tier where a typical buyer reaches the cap (max, or min for stats that shrink). The cap lands exactly
+// at Workshop level cl, which comes from ct and the stat's price (capLevel below), so every tier's coins buy a bit more of the stat and
+// the next levels stay out of reach for that tier. No level is worth less than the one before:
+//   - most capped stats are a straight line: every level adds the same amount;
+//   - gr (defense, death defy, barrier recharge): every level closes the same share of the gap to gr (1 = all damage blocked, 0 s), so
+//     each level gives the same % more effective health (or the same % faster recharge), from the first level to the last.
 // min: the stat can't go below this (for stats that shrink as you upgrade) · t: shown as m:ss
 const ST=[
- {k:'damage',g:'Attack',n:'Damage',base:3,mul:1,ra:.35,wm:1.08,c:[4,1.14],w:[12,1.2]},
- {k:'aspd',g:'Attack',n:'Attack speed',base:1,ra:.06,wa:.03,max:25,c:[6,1.16],w:[15,1.22],u:'/s'},
- {k:'crit',g:'Attack',n:'Crit chance',base:.02,ra:.01,wa:.005,max:5,c:[8,1.15],w:[20,1.25],p:1},
- {k:'critMult',g:'Attack',n:'Crit damage',base:1.5,ra:.1,wa:.05,c:[10,1.15],w:[20,1.22],x:1},
- {k:'superCrit',g:'Attack',n:'Super crit chance (of crits)',base:0,ra:.01,wa:.005,max:5,c:[20,1.18],w:[40,1.25],p:1},
- {k:'superMult',g:'Attack',n:'Super crit damage',base:2,ra:.1,wa:.05,c:[20,1.17],w:[40,1.22],x:1},
- {k:'range',g:'Attack',n:'Range',base:30,ra:3,wa:2,sc:[100,.02],sw:[150,.02],c:[8,1.16],w:[25,1.25],u:' m'},
- {k:'dmgDist',g:'Attack',n:'Damage per distance',base:0,ra:.0005,wa:.0003,max:.04,c:[15,1.17],w:[30,1.25],p:1,u:' per m'},
- {k:'multiChance',g:'Attack',n:'Multishot chance',base:0,ra:.01,wa:.005,max:1,c:[15,1.17],w:[30,1.25],p:1},
- {k:'multiTargets',g:'Attack',n:'Multishot targets',base:1,ra:1,wa:1,max:8,c:[60,2.5],w:[200,3]},
- {k:'bounceChance',g:'Attack',n:'Bounce shot chance',base:0,ra:.01,wa:.005,max:1,c:[15,1.17],w:[30,1.25],p:1},
- {k:'bounceTargets',g:'Attack',n:'Bounce shot targets',base:1,ra:1,wa:1,max:8,c:[60,2.5],w:[200,3]},
- {k:'bounceRange',g:'Attack',n:'Bounce shot range',base:60,ra:3,wa:2,maxOfRange:.4,c:[12,1.16],w:[25,1.22],u:' m'},
- {k:'health',g:'Defense',n:'Health',base:30,mul:1,ra:.4,wm:1.08,c:[4,1.14],w:[12,1.2]},
- {k:'regen',g:'Defense',n:'Regen',base:.4,mul:1,ra:.4,wm:1.08,c:[6,1.15],w:[15,1.2],u:'/s'},
- {k:'barrier',g:'Defense',n:'Barrier health (of max health)',base:0,ra:.02,wa:.01,max:3,c:[12,1.16],w:[30,1.25],p:1},
+ {k:'damage',g:'Attack',n:'Damage',base:3,mul:1,wr:0.385,wm:1.08,w:[12,1.2]},
+ {k:'aspd',g:'Attack',n:'Attack speed',base:1,ct:50,max:25,w:[15,1.22],u:'/s'},
+ {k:'crit',g:'Attack',n:'Crit chance',base:.02,ct:40,max:5,w:[20,1.25],p:1},
+ {k:'critMult',g:'Attack',n:'Crit damage',base:1.5,wa:0.05,wf:0.11,w:[20,1.22],x:1},
+ {k:'superCrit',g:'Attack',n:'Super crit chance (of crits)',base:0,ct:55,max:5,w:[40,1.25],p:1},
+ {k:'superMult',g:'Attack',n:'Super crit damage',base:2,wa:0.05,wf:0.095,w:[40,1.22],x:1},
+ {k:'range',g:'Attack',n:'Range',base:30,wa:2,wf:3.3,sw:[113,.02],w:[25,1.25],u:' m'},
+ {k:'dmgDist',g:'Attack',n:'Damage per distance',base:0,ct:35,max:.04,w:[30,1.25],p:1,u:' per m'},
+ {k:'multiChance',g:'Attack',n:'Multishot chance',base:0,ct:45,max:1,w:[30,1.25],p:1},
+ {k:'multiTargets',g:'Attack',n:'Multishot targets',base:1,wa:1,max:16,w:[1e8,25]},
+ {k:'bounceChance',g:'Attack',n:'Bounce shot chance',base:0,ct:45,max:1,w:[30,1.25],p:1},
+ {k:'bounceTargets',g:'Attack',n:'Bounce shot targets',base:1,wa:1,max:16,w:[1e8,25]},
+ {k:'bounceRange',g:'Attack',n:'Bounce shot range',base:60,wa:2,maxOfRange:.4,w:[25,1.22],u:' m'},
+ {k:'health',g:'Defense',n:'Health',base:30,mul:1,wr:0.44,wm:1.08,w:[12,1.2]},
+ {k:'regen',g:'Defense',n:'Regen',base:.4,mul:1,wr:0.4,wm:1.08,w:[15,1.2],u:'/s'},
+ {k:'barrier',g:'Defense',n:'Barrier health (of max health)',base:0,ct:40,max:3,w:[30,1.25],p:1},
  // barrier recharge: once broken, the barrier comes back at full after this many game seconds (key kept from the old regen stat so saves keep their levels)
- {k:'barrierRegen',g:'Defense',n:'Barrier recharge time',base:300,ra:-4,wa:-3,min:10,c:[10,1.16],w:[25,1.25],t:1},
- {k:'defense',g:'Defense',n:'Defense',base:0,ra:.01,wa:.005,max:.9,c:[10,1.16],w:[25,1.25],p:1},
- {k:'thorns',g:'Defense',n:'Thorns (of attacker max HP)',base:0,ra:.02,wa:.01,max:2,c:[12,1.17],w:[30,1.25],p:1},
- {k:'deathDefy',g:'Defense',n:'Death defy chance',base:0,ra:.005,wa:.003,max:.7,c:[20,1.2],w:[40,1.28],p:1},
- {k:'lifesteal',g:'Defense',n:'Lifesteal (of damage dealt)',base:0,ra:.002,wa:.001,max:.5,c:[20,1.2],w:[40,1.28],p:1},
- {k:'kbChance',g:'Defense',n:'Knockback chance',base:0,ra:.01,wa:.005,max:1,c:[12,1.16],w:[25,1.25],p:1},
- {k:'kbForce',g:'Defense',n:'Knockback force (÷ enemy weight)',base:10,mul:1,ra:.05,wm:1.04,c:[15,1.2],w:[40,1.28],u:' m'}, // grows by % with no cap, so it can keep up with ever heavier high-wave and high-tier enemies; its price climbs faster than other stats (×1.28 per Workshop level) so high levels take high-tier earnings
- {k:'cashBonus',g:'Utility',n:'Cash per kill',base:1,ra:.05,wa:.04,c:[10,1.15],w:[20,1.2],x:1},
- {k:'waveCash',g:'Utility',n:'Cash interest',base:1,ra:.1,wa:.08,c:[10,1.15],w:[20,1.2],x:1},
- {k:'coinBonus',g:'Utility',n:'Coins per kill',base:1,ra:.03,wa:.05,c:[15,1.17],w:[25,1.2],x:1},
- {k:'freeAttack',g:'Utility',n:'Free attack upgrade chance',base:0,ra:.01,wa:.005,max:.8,c:[15,1.18],w:[30,1.25],p:1},
- {k:'freeDefense',g:'Utility',n:'Free defense upgrade chance',base:0,ra:.01,wa:.005,max:.8,c:[15,1.18],w:[30,1.25],p:1},
- {k:'freeUtility',g:'Utility',n:'Free utility upgrade chance',base:0,ra:.01,wa:.005,max:.8,c:[15,1.18],w:[30,1.25],p:1},
- {k:'startCash',g:'Utility',n:'Starting cash',base:0,wa:25,ws:1,w:[20,1.2]},
+ {k:'barrierRegen',g:'Defense',n:'Barrier recharge time',base:300,ct:40,gr:0,min:10,w:[25,1.25],t:1},
+ {k:'defense',g:'Defense',n:'Defense',base:0,ct:60,gr:1,max:.99,w:[25,1.25],p:1},
+ {k:'thorns',g:'Defense',n:'Thorns (of attacker max HP)',base:0,ct:45,max:2,w:[30,1.25],p:1},
+ {k:'deathDefy',g:'Defense',n:'Death defy chance',base:0,ct:60,gr:1,max:.7,w:[40,1.28],p:1},
+ {k:'lifesteal',g:'Defense',n:'Lifesteal (of damage dealt)',base:0,ct:55,max:.5,w:[40,1.28],p:1},
+ {k:'kbChance',g:'Defense',n:'Knockback chance',base:0,ct:30,max:1,w:[25,1.25],p:1},
+ {k:'kbForce',g:'Defense',n:'Knockback force (÷ enemy weight)',base:10,mul:1,wr:0.0525,wm:1.04,w:[40,1.28],u:' m'}, // grows by % with no cap, so it can keep up with ever heavier high-wave and high-tier enemies; its price climbs faster than other stats (×1.28 per Workshop level) so high levels take high-tier earnings
+ {k:'coinBonus',g:'Utility',n:'Coins per kill',base:1,wa:0.05,wf:0.027,w:[25,1.2],x:1},
 ];
+// capLevel: the Workshop level a typical buyer can afford at tier t, from what one level costs them at tier 2 (CFG.capCoin) and how much
+// more they can pay per tier (CFG.capGrow), both measured in the balance sims (undiscounted prices)
+const capLevel=(s,t)=>Math.max(1,Math.ceil(Math.log(CFG.capCoin*CFG.capGrow**(t-2)/s.w[0])/Math.log(s.w[1])));
+for(const s of ST)if(s.ct)s.cl=capLevel(s,s.ct);
 const SK=Object.fromEntries(ST.map(s=>[s.k,s]));
+const WS_PRESETS=5; // Workshop presets: separate builds the player switches between for free
 // Lab: meta upgrades, paid in shards, applied instantly
 const LAB=[
  {k:'speed',g:'Systems',n:'Overdrive',d:'Each level unlocks the next game speed: 12×, then 16×, then 24×.',max:3,c:[200,5],val:l=>[8,12,16,24][l],f:v=>'up to '+v+'×'},
  // Equipment slots: 2 free, +1 per level up to 18; each slot ×3.2 the shards of the last (the 18th is a tier-20+ purchase)
  {k:'slots',g:'Systems',n:'Equipment slots',d:'+1 Equipment slot per level, up to 18. Each slot costs about 3× the last.',max:16,c:[500,3.2],val:l=>CARD.slots0+l,f:v=>v+' slots'},
- {k:'auto',g:'Systems',n:'Auto-buyer',d:'Adds an auto-buy toggle to each section (Attack, Defense, Utility) of the Upgrades tab. Buys the cheapest upgrade first.',max:1,c:[150,1],val:l=>l,f:v=>v?'unlocked':'locked'},
  // Workshop prices × 0.01^(level/200): every level takes the same ~2.3% off what's left, 99% at level 200.
  // Cost ×1.3 per level, times 200/(200−level) so the last few levels are a real decision (level 200 is a tier-70+ purchase)
  {k:'disc',g:'Economy',n:'Workshop discount',d:'Workshop upgrades cost fewer coins. Each level takes about 2.3% off the remaining price, up to 99% at level 200. The last levels get very expensive.',max:200,cost:l=>100*1.3**l*200/(200-l),val:l=>1-.01**(l/200),f:v=>'−'+(v*100).toFixed(1)+'%'},
@@ -109,7 +117,9 @@ const LAB=[
 const LAB_GROUPS=['Combat','Economy','Systems'];
 const LK=Object.fromEntries(LAB.map(l=>[l.k,l]));
 // research removed from the game, with its old cost [first level, growth], so saves get the shards back
-const LAB_GONE={offSpd:[20,1.6],offCap:[15,1.5]}; // offCap (Offline duration) removed in 1.71: offline earnings have no cap
+// Workshop stats removed in 1.79 with cash (their coins are refunded): [cost, growth]
+const WS_GONE={cashBonus:[20,1.2],waveCash:[20,1.2],freeAttack:[30,1.25],freeDefense:[30,1.25],freeUtility:[30,1.25],startCash:[20,1.2]};
+const LAB_GONE={offSpd:[20,1.6],offCap:[15,1.5],auto:[150,1]}; // offCap (Offline duration) removed in 1.71: offline earnings have no cap
 // Enemy shapes as unit polygons (scaled by sz). Used by the canvas and the Help icons.
 const regPoly=(n,r,rot=0)=>Array.from({length:n},(_,i)=>{const a=rot+i*2*Math.PI/n;return[Math.cos(a)*r,Math.sin(a)*r]});
 const SHAPES={
@@ -148,18 +158,18 @@ const POOLS={
 // cap: most of this type on the field at once · from: first wave on tier 1 (sooner on higher tiers: from ÷ tier^CFG.fromPow) · spawn chances
 // are per rank, see POOLS · weight: resists being pushed (crowds now, knockback later) · n/d: shown in Help
 const ET={
- basic:{n:'Basic',r:1,d:'Walks straight in and hits the spire once a second.',hp:4,dmg:1,spd:24,weight:1,sz:7,cash:1,sh:'square',c:'e1',cap:1700},
- fast:{n:'Fast',r:2,d:'',hp:2.5,dmg:.8,spd:46,weight:0.6,sz:6,cash:1,sh:'triangle',rot:'face',c:'e2',from:10,cap:1000},
- ranged:{n:'Ranged',r:2,d:'Stops at 90% of your range, just inside your reach, and fires a shot at the spire every 2 s. Each shot that lands triggers your Thorns on it.',hp:3.5,dmg:2.04,spd:20,weight:0.9,sz:7,cash:2,sh:'diamond',c:'e4',from:100,stopPct:.9,shoot:1,cap:500},
- tank:{n:'Tank',r:2,d:'',hp:18,dmg:2.5,spd:13,weight:3,sz:12,cash:4,sh:'pentagon',c:'e3',from:40,cap:800},
- shielded:{n:'Shielded',r:3,d:'Its shield (the ring) blocks the first 3 hits completely, crits included. Every hit removes one charge however strong it is, so more shots per second break it faster.',hp:10,dmg:1.3,spd:18,weight:2,sz:10,cash:6,sh:'octagon',c:'e6',from:250,shield:3,cap:400},
- healer:{n:'Healer',r:3,d:'Never attacks: it stops 50 m from the spire (or at 90% of your range if that\'s closer) and sits there. Every 15 s, heals enemies within 25 m for half its own max health, but never more than a quarter of the target\'s max health. Each enemy can be healed once every 5 s, and Healers can\'t heal each other.',hp:8,dmg:0,stop:50,stopPct:.9,spd:20,weight:1.2,sz:9,cash:6,sh:'cross',c:'e7',from:500,heal:.5,healR:25,healEvery:15,healMax:.25,cap:200},
- splitter:{n:'Splitter',r:3,d:'Splits into 2 smaller Splitters with half its health when it dies, and each of those splits once more (7 in all). Each smaller one pays half the coins and cash of the one it split from, and only the first drops alloy.',hp:12,dmg:1.5,spd:22,weight:1.6,sz:10,cash:6,sh:'star',c:'e8',from:800,split:2,splits:2,cap:400},
- charger:{n:'Charger',r:3,d:'Immovable: nothing can push or pull it. It walks into your range, charges up for 3 s, then rams the spire for 10× its attack, and keeps hitting from there. It ignores the crowd: it walks and rams straight through other enemies.',hp:16,dmg:2,spd:16,weight:3,sz:11,cash:6,sh:'chevron',rot:'face',c:'e9',from:1200,immov:1,ghost:1,charge:3,ram:10,ramSpd:160,cap:300},
- protector:{n:'Protector',r:3,d:'Guards its friends: damage aimed at any enemy within 40 m of it hits the Protector instead, which takes only half. Protectors don\'t guard each other. Kill it first to get at the rest.',hp:20,dmg:1.5,spd:18,weight:2.5,sz:11,cash:6,sh:'crest',c:'e10',from:1800,protect:1,cap:200},
- lancer:{n:'Lancer',r:4,d:'Heavy and hard to push, and ignores the crowd. It walks in to just inside your range (like Ranged), then charges a beam for 4 s (a line to the spire thickens as it charges) and fires it for 12× its attack. It charges again every 8 s. The beam triggers your Thorns on it.',hp:30,dmg:3,spd:14,weight:6,sz:12,cash:16,sh:'star4',rot:'face',c:'e12',from:2400,stopPct:.9,ghost:1,beam:12,beamCharge:4,beamEvery:8,cap:40},
- hacker:{n:'Hacker',r:6,d:'Very fast, light and fragile, and ignores the crowd. When it reaches the spire it doesn\'t attack: it hacks one of your Ultimates (each Hacker picks a different one), draining 2 random levels of it per second while it stays at the spire, until the Ultimate has none left and shuts off. The more levels an Ultimate has, the longer it holds out. Kill it and every level comes back at once. If every Ultimate is already being hacked, it attacks instead. Rare, and at most 4 on the field.',hp:3,dmg:.5,spd:60,weight:.4,sz:8,cash:20,sh:'fork',rot:'face',c:'e11',from:1500,ghost:1,hack:1,hackRate:2,cap:4},
- boss:{n:'Boss',r:5,d:'',hp:150,dmg:6,spd:9,weight:20,stop:30,edge:1,barrage:10,barrageEvery:10,spike:.25,spikeFlight:1.6,spikeFan:75,spikeOut:50,sz:22,cash:60,sh:'hexagon',rot:'spin',c:'e5',cap:25}
+ basic:{n:'Basic',r:1,d:'Walks straight in and hits the spire once a second.',hp:4,dmg:1,spd:24,weight:1,sz:7,sh:'square',c:'e1',cap:1700},
+ fast:{n:'Fast',r:2,d:'',hp:2.5,dmg:.8,spd:46,weight:0.6,sz:6,sh:'triangle',rot:'face',c:'e2',from:10,cap:1000},
+ ranged:{n:'Ranged',r:2,d:'Stops at 90% of your range, just inside your reach, and fires a shot at the spire every 2 s. Each shot that lands triggers your Thorns on it.',hp:3.5,dmg:2.04,spd:20,weight:0.9,sz:7,sh:'diamond',c:'e4',from:100,stopPct:.9,shoot:1,cap:500},
+ tank:{n:'Tank',r:2,d:'',hp:18,dmg:2.5,spd:13,weight:3,sz:12,sh:'pentagon',c:'e3',from:40,cap:800},
+ shielded:{n:'Shielded',r:3,d:'Its shield (the ring) blocks the first 3 hits completely, crits included. Every hit removes one charge however strong it is, so more shots per second break it faster.',hp:10,dmg:1.3,spd:18,weight:2,sz:10,sh:'octagon',c:'e6',from:250,shield:3,cap:400},
+ healer:{n:'Healer',r:3,d:'Never attacks: it stops 50 m from the spire (or at 90% of your range if that\'s closer) and sits there. Every 15 s, heals enemies within 25 m for half its own max health, but never more than a quarter of the target\'s max health. Each enemy can be healed once every 5 s, and Healers can\'t heal each other.',hp:8,dmg:0,stop:50,stopPct:.9,spd:20,weight:1.2,sz:9,sh:'cross',c:'e7',from:500,heal:.5,healR:25,healEvery:15,healMax:.25,cap:200},
+ splitter:{n:'Splitter',r:3,d:'Splits into 2 smaller Splitters with half its health when it dies, and each of those splits once more (7 in all). Each smaller one pays half the coins of the one it split from, and only the first drops alloy.',hp:12,dmg:1.5,spd:22,weight:1.6,sz:10,sh:'star',c:'e8',from:800,split:2,splits:2,cap:400},
+ charger:{n:'Charger',r:3,d:'Immovable: nothing can push or pull it. It walks into your range, charges up for 3 s, then rams the spire for 10× its attack, and keeps hitting from there. It ignores the crowd: it walks and rams straight through other enemies.',hp:16,dmg:2,spd:16,weight:3,sz:11,sh:'chevron',rot:'face',c:'e9',from:1200,immov:1,ghost:1,charge:3,ram:10,ramSpd:160,cap:300},
+ protector:{n:'Protector',r:3,d:'Guards its friends: damage aimed at any enemy within 40 m of it hits the Protector instead, which takes only half. Protectors don\'t guard each other. Kill it first to get at the rest.',hp:20,dmg:1.5,spd:18,weight:2.5,sz:11,sh:'crest',c:'e10',from:1800,protect:1,cap:200},
+ lancer:{n:'Lancer',r:4,d:'Heavy and hard to push, and ignores the crowd. It walks in to just inside your range (like Ranged), then charges a beam for 4 s (a line to the spire thickens as it charges) and fires it for 12× its attack. It charges again every 8 s. The beam triggers your Thorns on it.',hp:30,dmg:3,spd:14,weight:6,sz:12,sh:'star4',rot:'face',c:'e12',from:2400,stopPct:.9,ghost:1,beam:12,beamCharge:4,beamEvery:8,cap:40},
+ hacker:{n:'Hacker',r:6,d:'Very fast, light and fragile, and ignores the crowd. When it reaches the spire it doesn\'t attack: it hacks one of your Ultimates (each Hacker picks a different one), draining 2 random levels of it per second while it stays at the spire, until the Ultimate has none left and shuts off. The more levels an Ultimate has, the longer it holds out. Kill it and every level comes back at once. If every Ultimate is already being hacked, it attacks instead. Rare, and at most 4 on the field.',hp:3,dmg:.5,spd:60,weight:.4,sz:8,sh:'fork',rot:'face',c:'e11',from:1500,ghost:1,hack:1,hackRate:2,cap:4},
+ boss:{n:'Boss',r:5,d:'',hp:150,dmg:6,spd:9,weight:20,stop:30,edge:1,barrage:10,barrageEvery:10,spike:.25,spikeFlight:1.6,spikeFan:75,spikeOut:50,sz:22,sh:'hexagon',rot:'spin',c:'e5',cap:25}
 };
 const TYPES=Object.keys(ET);
 for(const k of TYPES)ET[k].coin=RANK_COIN[ET[k].r]; // coins are per rank
@@ -197,7 +207,6 @@ const MODS=[
  {k:'luckc',s:'core',n:'Lucky Core',st:'crit',per:.003,sp:[.1,.25,.5,1],sf:v=>`+×${v} crit damage`,fx:(F,v)=>F.add.critMult+=v},
  {k:'stasis',s:'core',n:'Stasis Core',st:'range',per:1,sp:[.1,.2,.3,.4],sf:v=>`hits slow the target by ${PC(v)} for 1 s`,fx:(F,v)=>F.slowHit=Math.max(F.slowHit,v)},
  {k:'mint',s:'gen',n:'Mint',st:'coinBonus',per:.02,mul:1,sp:[.1,.2,.35,.5],sf:v=>`+${PC(v)} shards, chips and alloy`,fx:(F,v)=>F.drop+=v},
- {k:'vault',s:'gen',n:'Vault',st:'cashBonus',per:.03,mul:1,sp:[.01,.02,.03,.05],sf:v=>`each wave, also earn ${PC(v)} of the cash you're holding (up to 5× your cash interest payout)`,fx:(F,v)=>F.interest+=v},
 ];
 const CK=Object.fromEntries(CARDS.map(c=>[c.k,c])),MK=Object.fromEntries(MODS.map(m=>[m.k,m]));
 // ================= Ultimate weapons =================

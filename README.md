@@ -2,7 +2,7 @@
 
 **Play:** https://chenbisan.github.io/spire/
 
-An offline idle tower-defense game for the browser. One spire in the center, waves of geometric enemies, upgrades during a run, and permanent progression between runs. It has no servers, accounts, paid currency or timers.
+An offline idle tower-defense game for the browser. One spire in the center, waves of geometric enemies, and permanent progression between runs: every upgrade is bought outside the run, so each run tests your build. It has no servers, accounts, paid currency or timers.
 
 ## Play
 
@@ -28,14 +28,15 @@ python -m http.server 8000
   - *Special Elite* (from tier 9; 20× a Basic's coins, 8× an Elite's alloy; rare: 0.5% → 2% of spawns, at most 4 on the field): Hacker (cyan fork: very fast, light and fragile, ignores the crowd). At the spire it doesn't attack: it hacks one of your Ultimates (each Hacker picks a different one), draining 2 random levels of it per second (`ET.hacker.hackRate`) until it has none left and shuts off, so a heavily levelled Ultimate holds out longer (600 levels: 300 s); killing it restores every level at once. A dashed line links it to the spire and a chip under the arena shows the levels left. With every Ultimate already hacked, it attacks instead.
   - *Boss:* red hexagon, every 10th wave, 20× a Basic's weight. It stops when its near edge is 30 m from the spire and, on arrival and every 10 s, launches 10 spikes from its back that fan out and curve in on the spire (25% of its attack each; spikes are the only enemy attack that doesn't trigger Thorns).
 - **Coins** are per rank (`RANK_COIN`): Normal 2, Veteran 3, Elite 5, Super Elite 8, Special Elite 15, Boss 70, before wave, tier and bonus multipliers.
-- **Spire stats:** Attack has damage, attack speed, crits and super crits, range (no cap, but past Workshop level 150 and in-run level 100 each level also costs 2% more than the extra on the one before: `sw` / `sc`, priced by `upCost`), damage per distance, multishot (chance + extra targets) and bounce shots (chance + bounces + range, capped at 40% of range). Defense has health, regen, barrier (a shield sized as a share of max health, shown in its own blue bar next to health; once broken it comes back at full after a recharge timer that starts at 5:00 and upgrades shorten), defense, thorns (up to 99% of the attacker's max health; Super Elites resist 50% of it, Special Elites and Bosses 70%), lifesteal, death defy, and knockback (chance + force, divided by the enemy's weight). Utility has cash and coin bonuses, cash interest, starting cash, and free attack / defense / utility upgrade chances. Crit and super crit chance go up to 500%: past 100% every hit procs and the extra scales the bonus (`critRoll`/`critDmg` in js/sim.js), so the average always equals `critX`. Other caps (1.75): range 1,000 m, damage per distance 4%/m, multishot, bounce and knockback chance 100%, barrier 300% of max health, barrier recharge 10 s, defense 90%, thorns 200%, death defy 70%, lifesteal 50%, free upgrade chances 80%.
-- **Cash:** earned from kills and cash interest (paid at the start of every wave), spent in the Upgrades tab (Attack / Defense / Utility sections, as in the Workshop). It resets every run.
+- **Spire stats:** Attack has damage, attack speed, crits and super crits, range (no cap, but past level 150 each level also costs 2% more than the extra on the one before: `sw`, priced by `upCost`), damage per distance, multishot (chance + extra targets) and bounce shots (chance + bounces + range, capped at 40% of range). Defense has health, regen, barrier (a shield sized as a share of max health, shown in its own blue bar next to health; once broken it comes back at full after a recharge timer that starts at 5:00 and upgrades shorten), defense, thorns (up to 99% of the attacker's max health; Super Elites resist 50% of it, Special Elites and Bosses 70%), lifesteal, death defy, and knockback (chance + force, divided by the enemy's weight). Utility has only Coins per kill for now (cash, cash interest, starting cash and the free upgrade chances went with in-run upgrades in 1.79). Crit and super crit chance go up to 500%: past 100% every hit procs and the extra scales the bonus (`critRoll`/`critDmg` in js/sim.js), so the average always equals `critX`. Other caps (1.75): range 1,000 m, damage per distance 4%/m, multishot, bounce and knockback chance 100%, barrier 300% of max health, barrier recharge 10 s, defense 90%, thorns 200%, death defy 70%, lifesteal 50%.
 - **Coins:** earned from kills, permanent, spent in the Workshop (tower stats).
 - **Shards:** paid when a run on tier 2+ ends, based on kills (kills × `shardPerKill` × the tier's shard multiplier, (tier − 1)^1.5 up to tier 3, then ×2 per tier), permanent, spent in the Lab (meta upgrades).
-- **Chips** drop from bosses and buy **Equipment**: items that add a mechanic rather than plain stats (Second Wind, Wave Rush), equipped into slots (2 free, more from the Lab's Equipment slots research, up to 18) and levelled to 5 stars. Plain stat boosts come from upgrades instead.
+- **Chips** drop from bosses and buy **Equipment**: items that add a mechanic rather than plain stats (Second Wind, Wave Rush), equipped into slots (2 free, more from the Lab's Equipment slots research, up to 18) and levelled to 5 stars. Plain stat boosts come from the Workshop instead.
 - **Alloy** drops from elites and buys **Modules**: one per slot (Cannon, Armor, Core, Generator), 2 choices each, levelled to 40. Every 10 levels a module ranks up (Common → Rare → Epic → Legendary), boosting its special effect.
 - Both are bought directly (no random draws) and can be swapped mid-run.
 - **Respec:** Workshop sections, ultimates, equipment and modules can each be refunded in full (`respec()` in `js/loadout.js`), so players can try builds freely.
+- **Workshop builds:** 5 renamable presets (`save.wsp`, `usePreset()` in `js/loadout.js`). The live build is always `save.ws`; switching refunds it at today's prices and buys the chosen preset back at the same prices, so it costs nothing. Players can switch at any time, even mid-run.
+- **Capped stats** (1.79): each has `ct`, the tier where a typical buyer reaches its cap; `capLevel()` turns that into a Workshop level from `CFG.capCoin`/`capGrow`. Most go up in a straight line; defense, death defy and barrier recharge (`gr`) close the same share of the gap every level, so each level gives the same % more effective health. Defense caps at 99%.
 - **Tiers:** reaching wave 2,500 (`CFG.tierUnlockWave`) unlocks the next tier, which has tougher enemies and more coins. One constant step per tier, all the way to tier 100: enemy health ×12 (`CFG.tierHp`), attack ×12^0.8 ≈ ×7.3 (`CFG.tierAtk`), coins ×8 (`CFG.tierCoin`); shards, chips and alloy keep their tier 1–3 amounts, then grow ×2 per tier (`CFG.tierLoot`). Big numbers go K, M, B, T, then aa, ab … zz.
 - **Final wave and milestones:** reaching wave 10,000 (`CFG.finalWave`) stops spawning; destroying every enemy left clears the tier. 30 milestones per tier (`MILESTONES`, rewards from `msReward`) pay coins, alloy, chips and shards the first time each wave is reached; Records → Milestones lists them.
 - **Enemy growth** is polynomial (`CFG.hpMul` / `dmgMul`, and weight via `wtMul`), and the field holds at most 5,000 enemies (`CFG.enemyCap`, plus a `cap` per type in `ET`).
@@ -56,7 +57,6 @@ Paid in shards. Research can't be refunded. The Lab tab groups research into Com
 | Overdrive | Unlocks 12×, 16×, 24× game speed |
 | Equipment slots | 2 free, +1 per level up to 18 (16 levels). 500 shards, ×3.2 per level |
 | Workshop discount | Workshop prices × 0.01^(level/200): about 2.3% off the remaining price per level, −99% at level 200. Cost ×1.3 per level × 200/(200 − level) |
-| Auto-buyer | Auto-buy toggles per Upgrades section (cheapest upgrade first) |
 | Damage research | Spire damage ×1.03 per level, compounding, no cap |
 | Health research | Spire health ×1.03 per level, compounding, no cap |
 | Bounty research | +4% coins per kill per level, no cap |
@@ -79,7 +79,7 @@ All balance numbers are in `js/config.js`:
 
 - `POOLS` sets spawn chances per rank; `ET` uses `weight` for push/knockback resistance.
 - `CFG`: crowd spacing (`sepGap`, `sepPush`), wave length, enemy scaling, spawn counts, tier multipliers, rewards (including `shardPerKill`), offline rules
-- `ST`: tower stats, per-level gains, cash and coin costs
+- `ST`: tower stats, Workshop per-level gains and coin costs
 - `ET`: enemy types: rank, shape, colour, stats, abilities, and the name and description shown in Help (shapes are in `SHAPES`)
 - `LAB`: Lab research, effects and costs
 - `CARDS` / `CARD` (equipment), `MODS` / `MOD` / `MOD_SLOTS` / `RARITY`, `DROPS`: cards, modules, their prices, and chip/alloy drop rates
@@ -93,7 +93,7 @@ All balance numbers are in `js/config.js`:
 | `js/config.js` | Balance and content tables (`CFG`, `ST`, `LAB`, `ET`) |
 | `js/util.js` | `$`, number formatting, toast |
 | `js/save.js` | localStorage save/load, offline earnings |
-| `js/sim.js` | Run state, stats, fixed-step `update()`, auto-buyer |
+| `js/sim.js` | Run state, stats, fixed-step `update()` |
 | `js/render.js` | Canvas drawing |
 | `js/loadout.js` | Equipment and Modules: combined effects, the two tabs, buying and equipping |
 | `js/ults.js` | Ultimate weapons: behaviour, effects, the Ultimates tab and manual fire buttons |

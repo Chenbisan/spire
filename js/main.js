@@ -13,7 +13,7 @@ function frame(now){
   for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.l-=dt;if(t.l<=0){tracers[i]=tracers[tracers.length-1];tracers.pop()}}
   draw();bars();frames++;fpsT+=dt;hudT+=dt;
   if(fpsT>=.5){fps=Math.round(frames/fpsT);frames=0;fpsT=0}
-  if(hudT>=.1){hudT=0;autoBuy();hud()}
+  if(hudT>=.1){hudT=0;hud()}
   requestAnimationFrame(frame);
 }
 // ---- background running: while the tab is hidden the browser stops drawing frames, so a run keeps going from a ticker ----
@@ -30,7 +30,7 @@ function bgTick(){
   if(!run||run.over||paused)return;
   let a=dt*save.set.speed;const t0=performance.now();
   while(a>=CFG.step&&!run.over&&performance.now()-t0<CFG.bgBudget){update(CFG.step);a-=CFG.step}
-  tracers.length=0;autoBuy();
+  tracers.length=0;
 }
 try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${CFG.bgTick})`],{type:'text/javascript'})));w.onmessage=bgTick}
 catch(e){setInterval(bgTick,CFG.bgTick)}
