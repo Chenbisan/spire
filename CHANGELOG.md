@@ -1,5 +1,12 @@
 # What's new in Spire
 
+## 1.79.0 — 2026-11-29
+- **No more in-run upgrades or cash.** Your spire's power now comes from the Workshop alone, and each Workshop level gives more to make up for it. Free upgrades (which only applied to cash upgrades) are gone, and the Utility tab keeps only Coins per kill.
+- **New pacing.** Enemies get tougher more gently within a run (health ×12 by wave 100, ×6,900 by wave 2,500, ×150,000 by wave 10,000), and much more between tiers (health ×70 per tier, attack ×30). Tuned so a player checking in every few hours unlocks tier 2 in about 7 hours, with each tier after taking longer. **Existing saves:** expect to farm a few tiers below your highest one for a while; your unlocked tiers stay unlocked.
+- **Capped stats are paced by tier.** Each capped stat now reaches its cap around a set tier (crit around 40, defense around 60) instead of within the first few tiers, so they keep growing deep into the game. Every level adds the same amount; defense, death defy and barrier recharge close the same share of the remaining gap each level. **Defense now goes up to 99%.** Multishot and bounce targets cost much more per target. Your levels are kept, so capped stats may show lower values than before; a free Workshop respec lets you rebuild.
+- **Workshop builds:** 5 build slots at the top of the Workshop, renamable with ✎. Switching refunds your current build and buys the other back at today's prices, so it costs nothing.
+- **Best wave in Wave info:** the enemy panel's Wave info tab shows your best wave on the tier, how far it is from wave 10,000, and a tag once you've reached it.
+
 ## 1.78.0 — 2026-11-27
 - **Enemies stay visible when the view zooms far out.** Past about 400 m of view, enemies are drawn bigger so the smallest is still about 8 screen px across, and the others keep their sizes relative to it. The spire, shield rings and freeze, charge and stun markers grow with them. Only the drawing changes: hitboxes, crowding and reach stay the same, so crowded enemies can overlap on screen.
 - **Big ranges cost much more (for now).** Range's price climbs faster and faster past Workshop level 150 (330 m) and in-run level 100 (+300 m). Workshop level 190 now costs about 730ad coins and in-run level 140 about 95aa cash, so ranges past roughly 800–900 m are out of reach for now.

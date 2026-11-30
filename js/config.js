@@ -1,6 +1,6 @@
 // Spire — balance and content tables. Tweak numbers here.
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION='1.78.0';
+const APP_VERSION='1.79.0';
 const CHANGELOG_URL='https://github.com/chenbisan/spire/blob/main/CHANGELOG.md';
 // ================= CONFIG: tweak everything here =================
 const CFG={
@@ -8,21 +8,21 @@ const CFG={
   arenaR:100, spawnR:110, spawnRatio:1.35, viewRatio:[1.15,1.5,510], frostView:1.1, fadeIn:.5,  // viewRatio: the view fits range × this, growing from [0] at the base range to [1] at [2] m so there's room to see enemies walk in; frostView: the view also fits Frost Field's radius × this, and enemies spawn outside it
   offscreen:25,  // offscreen: how far past the screen edge enemies spawn (m)
    // spawn ring 35% beyond your range; the view fits range ×1.12 so enemies walk in from off-screen; new enemies fade in (game s)
-  fold:1,  // share of the folded in-run gain (wf / wr on stats) the Workshop gives; tuned in sims
+  fold:1.25,  // share of the folded in-run gain (wf / wr on stats) the Workshop gives; tuned in sims
   capCoin:1e7,capGrow:11.5, // capped stats: one level's price a typical buyer pays at tier 2 (measured) and its growth per tier (coins ×8 per tier × ~1.3× longer per tier × the Lab discount); see capLevel
   towerR:14, ebSpd:120,  // ebSpd: Boss spike speed for Frost melt (every other shot is hitscan)
   tierUnlockWave:2500,                     // reach this wave to unlock the next tier (a quarter of the way to the final wave)
   // tier multipliers: one constant step per tier, the same all the way to tier 100 (calibrated with the balance sims on tiers 2-6).
   // Enemy health ×tierHp per tier, attack ×tierHp^tierAtk; coins ×tierCoin. Shards and drops (chips, alloy) keep their tier 1-3
   // values, then grow ×tierLoot per tier. Weight and speed stay gentle (they're physical, not power).
-  tierHp:12, tierAtk:.8, tierCoin:8, tierLoot:2,
+  tierHp:70, tierAtk:.8, tierCoin:8, tierLoot:2,
   tier:t=>{const C=CFG,n=t-1,k=Math.max(0,t-3);return{hp:C.tierHp**n,dmg:C.tierHp**(C.tierAtk*n),coin:C.tierCoin**n,
     shard:t<2?0:t<=3?(t-1)**1.5:2**1.5*C.tierLoot**k,wt:t**1.2,spd:1+.03*(t-1),drop:t<=3?t**1.5:3**1.5*C.tierLoot**k}},
   // enemy growth is polynomial, not exponential: a spire's power grows like a power of what it earns (exponential prices
   // cancel exponential effects), so enemies grow the same way. hpMul/dmgMul: multiplier on wave w (1 on wave 1).
-  // Tuned with the headless player sim (1.63.0) so a fresh player playing non-stop unlocks tier 2 after about 5 hours: health ×23 by
-  // wave 100, ×28,000 by 1000, ×580,000 by 2500 (the tier 2 unlock), ×31 million by 10,000
-  hpMul:w=>(1+(w-1)/50)**3.25, dmgMul:w=>(1+(w-1)/50)**2.25,
+  // Tuned with the headless player sim (1.79.0, check-ins every 2.5 h) so tier 2 unlocks after about 7 hours and each tier after takes longer:
+  // health ×12 by wave 100, ×940 by 1000, ×6,900 by 2500 (the tier unlock), ×150,000 by 10,000
+  hpMul:w=>(1+(w-1)/50)**2.25, dmgMul:w=>(1+(w-1)/50)**1.25,
   wtMul:w=>(1+(w-1)/50)**.75,  // weight grows too (×2.4 by wave 100, ×10 by 1000, ×53 by 10000), so knockback, Shockwave and Gravity Well move high-wave enemies less
   hitRamp:1.03,  // each attack an enemy makes does this much more than its previous one (×1.34 by the 10th hit, ×18 by the 100th), so enemies can't linger forever
   protectR:40, protectShare:.5,  // Protectors: radius they guard (m) and the share of redirected damage they take
