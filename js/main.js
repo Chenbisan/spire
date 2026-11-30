@@ -10,7 +10,10 @@ function frame(now){
     simCapped=acc>=CFG.step;if(n>=max||simCapped)acc=Math.min(acc,CFG.step);simMs=simMs*.9+(performance.now()-t0)*.1;
   }
   A=(run&&!run.over&&!paused)?Math.min(1,acc/CFG.step):1;
+  // render-only effects age and move in real time, so they look the same at every game speed
   for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.l-=dt;if(t.l<=0){tracers[i]=tracers[tracers.length-1];tracers.pop()}}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.px=p.x;p.py=p.y;p.l-=dt;if(p.l<=0){parts[i]=parts[parts.length-1];parts.pop()}}
+  for(let i=dnums.length-1;i>=0;i--){const n=dnums[i];n.y-=30*dt;n.py=n.y;n.l-=dt;if(n.l<=0){dnums[i]=dnums[dnums.length-1];dnums.pop()}}
   draw();bars();frames++;fpsT+=dt;hudT+=dt;
   if(fpsT>=.5){fps=Math.round(frames/fpsT);frames=0;fpsT=0}
   if(hudT>=.1){hudT=0;hud()}
@@ -38,6 +41,7 @@ catch(e){setInterval(bgTick,CFG.bgTick)}
 // offline earnings are only paid when the game is opened again after being closed (at boot), never for time the page was open
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 setInterval(()=>{if(!document.hidden)persist()},5000);addEventListener('pagehide',persist);
+addEventListener('storage',e=>{if(e.key===TAB_KEY&&e.newValue&&e.newValue!==TAB_ID)tabLost()}); // a newer tab claimed the save
 offline();
 if(!speeds().includes(save.set.speed))save.set.speed=1;
 buildSpeeds();buildPanel();showOv('start');requestAnimationFrame(frame);

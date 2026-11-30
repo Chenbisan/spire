@@ -190,3 +190,4 @@ textarea{width:100%;min-height:80px;font:12px/1.4 monospace;background:var(--are
 .presets{display:flex;gap:6px;align-items:stretch;margin:0 0 8px}.presets .subs{flex:1;margin:0;min-width:0}
 .presets .subs button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:0 4px}
 .presets .ren{min-width:40px;border:1px solid var(--line);border-radius:10px;background:transparent}
+.tabov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--arena) 85%,transparent)}

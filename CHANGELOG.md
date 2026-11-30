@@ -1,5 +1,11 @@
 # What's new in Spire
 
+## 1.79.2 — 2026-11-30
+- **Effects look the same at every speed:** death particles, damage numbers, the Healer pulse and boss spin now run on real time, so they no longer flicker past in a frame at 8–24×.
+- **One tab at a time:** opening Spire in a second tab stops the older tab from saving, so it can't overwrite your newer progress. The older tab shows a notice with a **Play here** button that reloads it with your latest save.
+- **New players** see Lancers and Hackers in the target priority list right away.
+- Added headless tests for saves, migrations, Workshop builds and refunds.
+
 ## 1.79.1 — 2026-11-30
 - **Importing a save mid-run** now ends that run instead of letting it keep paying into the imported save. Speed buttons and Ultimate fire buttons update to match the imported save. Reset progress rebuilds the fire buttons too.
 - **Older backups import correctly:** their Ultimate levels are converted right away, not on the next reload.

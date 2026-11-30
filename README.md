@@ -100,6 +100,7 @@ All balance numbers are in `js/config.js`:
 | `js/update.js` | "New version available" banner and refresh |
 | `js/ui.js` | HUD, overlays, upgrade panel, Settings and Help windows, controls, auto-restart |
 | `js/main.js` | Main loop and boot (loaded last) |
+| `tests/` | Headless tests for saves, migrations, Workshop builds and refunds (`node --test`, Node 18+, no dependencies) |
 
 These are classic `<script>` files, not ES modules, so the game keeps working from `file://` (browsers block module imports there). They share one global scope and load in the order listed in `index.html`. Code that runs at load time may only use things from files above it; anything inside a function can use any file.
 
@@ -109,6 +110,8 @@ These are classic `<script>` files, not ES modules, so the game keeps working fr
 - Spire shots and Ranged enemy shots are hitscan: they land the moment they're fired (a bounce shot jumps through its whole chain in the same step) and nothing is tracked in flight, so range, attack speed, multishot and bounces cost the same however far shots go. Each shot leaves a fading tracer that ends at its target, kept at least `shotPx` screen px wide and at most `streakPx` long so it reads at any zoom. At most `maxTracers` are drawn, replacing the oldest, and they fade in real time so they look the same at every game speed. Frost Field Platinum melts a Ranged shot with 2% chance per 10 m of field it crosses (`meltShot`). Boss spikes still fly their curve. When the view zooms far out, enemies are drawn bigger (never less than `enemyPx` screen px for a Fast, in proportion) and so is the spire (`towerPx`); hitboxes don't change.
 - Fixed-timestep simulation (60 Hz) with render interpolation, so motion is smooth at any refresh rate and game speed adds simulation steps instead of skipping frames.
 - Object pooling for enemies and projectiles, and batched drawing per enemy type.
+- Only one tab saves at a time: each page load claims the save (`spire-tab` in localStorage), and an older tab stops saving and asks to be reloaded.
+- Particles, damage numbers, tracers, hit flashes and the Healer pulse age in real time (in `frame()` or by `performance.now()` stamps), so they look the same at every game speed.
 - Saves to `localStorage` (`spire-save-v1`). Settings → Copy backup code exports a save, and Import restores it. Saves are tied to the site the game runs on, so use a backup code when moving between hosts.
 
 ## Versioning

@@ -86,7 +86,7 @@ function spawn(t,x,y){
   const x0given=x!=null;if(!x0given){const sr=spawnDist(a);x=Math.cos(a)*sr;y=Math.sin(a)*sr}
   e.t=t;e.d=d;e.x=x;e.y=y;e.px=x;e.py=y;e.dist=Math.hypot(x,y);
   e.wt=d.weight*CFG.wtMul(R.wave)*R.tm.wt;e.spd=d.spd*R.tm.spd;e.mhp=e.hp=d.hp*CFG.hpMul(R.wave)*R.tm.hp;e.dmg=d.dmg*CFG.dmgMul(R.wave)*R.tm.dmg;e.atk=0;e.gen=++GEN;e.dead=false;
-  e.shield=d.shield||0;e.ht=0;e.hf=0;e.slowT=0;e.slowF=0;e.age=x0given?CFG.fadeIn:0;e.stunT=0;e.hn=0;e.mh=0;e.still=0;e.onFire=0;e.fireTick=0;e.fireDone=0;e.cs=0;e.ct=0;e.healAt=-1e9;e.ht=d.heal?Math.random()*d.healEvery:0;e.rest=0;e.pend=0;e.gi=-1;e.fs=0;e.frz1=false;e.frzT=0;
+  e.shield=d.shield||0;e.hfAt=-1e9;e.slowT=0;e.slowF=0;e.age=x0given?CFG.fadeIn:0;e.stunT=0;e.hn=0;e.mh=0;e.still=0;e.onFire=0;e.fireTick=0;e.fireDone=0;e.cs=0;e.ct=0;e.healAt=-1e9;e.ht=d.heal?Math.random()*d.healEvery:0;e.rest=0;e.pend=0;e.gi=-1;e.fs=0;e.frz1=false;e.frzT=0;
   // RULE: enemy objects are recycled (ePool), across runs too, so EVERY per-enemy field set anywhere (markers, timestamps,
   // stacks, multipliers) must be reset here. Run time restarts at 0 each run, so a stale timestamp from an earlier run reads
   // as still active: that made recycled enemies start out shaken (Shockwave), heavy (Gravity Well) or unhealable (Laser)
@@ -266,7 +266,7 @@ function update(dt){GEN_STEP++;
         if(meltShot(dist)){const r=R.frostR;if(dist>r)trace(e.x,e.y,e.x/dist*r,e.y/dist*r,1)}
         else{trace(e.x,e.y,e.x/dist*tr,e.y/dist*tr,1);hitTower(dm,e,'shot',e.t);if(R.over)return}}}
       else if(e.atk>=1){e.atk=0;hitTower(e.dmg*CFG.hitRamp**e.hn++,e,'melee');if(R.over)return}}  // each attack an enemy lands hits CFG.hitRamp × harder than its last
-    if(d.heal){e.hf=Math.max(0,e.hf-dt);e.ht+=dt;if(e.ht>=d.healEvery){e.ht=0;e.hf=.4;healers.push(e)}} // healed below, once the grid is built
+    if(d.heal){e.ht+=dt;if(e.ht>=d.healEvery){e.ht=0;e.hfAt=performance.now();healers.push(e)}} // healed below, once the grid is built
     if(!e.dead&&dist<=s.range+d.sz){const p=pr?pr[e.t]:0;if(p<tp||(p===tp&&dist<td)){tp=p;td=dist;tgt=e}}
   }
   separate();
@@ -288,8 +288,6 @@ function update(dt){GEN_STEP++;
     // Boss spikes follow their curve and land on the spire when it ends (spikes have no attacker, so no Thorns)
     if(b.sp){b.u+=dt/b.T;if(b.u>=1){ebs[i]=ebs[ebs.length-1];ebs.pop();ebPool.push(b);hitTower(b.dmg,null,'spike',b.st);if(R.over)return;continue}
       const u=b.u,v=1-u;b.x=v*v*b.x0+2*v*u*b.cx;b.y=v*v*b.y0+2*v*u*b.cy}}
-  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.px=p.x;p.py=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0){parts[i]=parts[parts.length-1];parts.pop()}}
-  for(let i=dnums.length-1;i>=0;i--){const n=dnums[i];n.py=n.y;n.y-=30*dt;n.l-=dt;if(n.l<=0){dnums[i]=dnums[dnums.length-1];dnums.pop()}}
 }
 // ---- crowding: enemies never get closer than sepGap × their combined size ----
 // Walking enemies stop at that distance (or slide sideways into a gap), so crowds form a wall instead of piling up.

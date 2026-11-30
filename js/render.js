@@ -18,7 +18,7 @@ new MutationObserver(readColors).observe(document.documentElement,{attributes:tr
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors);
 const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);cv.width=Math.round(stage.clientWidth*d);cv.height=Math.round(stage.clientHeight*d)});ro.observe(stage);
 function shape(e,T=ctx){ // T: the canvas context, or a Path2D to collect into
-  const d=e.d,P=SHAPES[d.sh],s=d.sz*ENZ,x=IX(e),y=IY(e),r=d.rot==='face'?Math.atan2(-y,-x):d.rot==='spin'?run.time*.5:0;
+  const d=e.d,P=SHAPES[d.sh],s=d.sz*ENZ,x=IX(e),y=IY(e),r=d.rot==='face'?Math.atan2(-y,-x):d.rot==='spin'?performance.now()/2000:0;
   const c=Math.cos(r)*s,n=Math.sin(r)*s;
   T.moveTo(x+P[0][0]*c-P[0][1]*n,y+P[0][0]*n+P[0][1]*c);
   for(let i=1;i<P.length;i++)T.lineTo(x+P[i][0]*c-P[i][1]*n,y+P[i][0]*n+P[i][1]*c);
@@ -45,7 +45,7 @@ function draw(){
     ctx.setLineDash([6,8]);ctx.strokeStyle=C.acc;ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(0,0,R.s.range,0,6.283);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
     // healer pulses and shield rings sit under the bodies
     ctx.lineWidth=1.5;
-    for(const e of enemies)if(!e.dead&&e.hf>0){ctx.strokeStyle=C[e.d.c];ctx.globalAlpha=e.hf/.4*.6;ctx.beginPath();ctx.arc(IX(e),IY(e),e.d.healR*(1.1-e.hf/.4*.4),0,6.283);ctx.stroke()}
+    {const now=performance.now();for(const e of enemies){const k=1-(now-e.hfAt)/CFG.healPulse;if(e.dead||k<=0)continue;ctx.strokeStyle=C[e.d.c];ctx.globalAlpha=k*.6;ctx.beginPath();ctx.arc(IX(e),IY(e),e.d.healR*(1.1-k*.4),0,6.283);ctx.stroke()}}
     ctx.globalAlpha=1;
     ctx.strokeStyle=C.e6;ctx.lineWidth=2;ctx.beginPath();for(const e of enemies)if(!e.dead&&e.shield>0){const x=IX(e),y=IY(e),r=e.d.sz*1.65*ENZ;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.283)}ctx.stroke();
     // bodies: the fill shows health (solid at full, emptying to just the outline), in 4 bands, batched per type and band;

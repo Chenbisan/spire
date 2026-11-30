@@ -368,6 +368,11 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
   return''}
 function buildSpeeds(){$('speeds').innerHTML=speeds().map(s=>`<button data-sp="${s}" class="${save.set.speed===s?'on':''}">${s}×</button>`).join('')}
 $('speeds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save.set.speed=+b.dataset.sp;persist();buildSpeeds()}});
+// another tab took the save: stop this one (its run can't be saved) and cover the page until it's reloaded or closed
+function tabLost(){if(tabStale)return;tabStale=true;stopAuto();run=null;enemies.length=ebs.length=0;
+  const d=document.createElement('div');d.className='tabov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<div class="card"><h2>Open in another tab</h2><p>Spire is running in another tab, and only one tab can save your progress. Close this one, or reload it to play here with your latest progress.</p><button class="go" id="tabHere">Play here</button></div>';
+  document.body.appendChild(d);$('tabHere').addEventListener('click',()=>location.reload());$('tabHere').focus()}
 // swap in another save (import, reset): drop the current run without paying it into either save, run the Ultimate
 // conversions an older save needs, and rebuild everything that shows the save
 function replaceSave(s){stopAuto();setPause(false);run=null;enemies.length=ebs.length=0;save=s;migrateUlts();persist();

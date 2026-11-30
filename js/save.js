@@ -4,7 +4,7 @@ const KEY='spire-save-v1';
 // lifetime counters for the Stats sheet; old saves get zeros and 'since' = the day they first load this version
 const freshStats=()=>({since:Date.now(),time:0,coins:0,offCoins:0,cash:0,shards:0,dmg:0,thorn:0,taken:0,shots:0,crits:0,blocked:0,
   elite:0,boss:0,chips:0,alloy:0,multi:0,bounces:0,absorbed:0,offShards:0,offChips:0,ultUses:0,supers:0,kbs:0,defies:0,stolen:0,freeUps:0,waves:0,ups:0,wsUps:0,wsCoins:0,lab:0,labShards:0,tiers:{}});
-const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic'],perf:false,speed:1,auto:true,autoDelay:5}});
+const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:(P=>P.concat(TYPES.filter(t=>!P.includes(t))))(['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic']),perf:false,speed:1,auto:true,autoDelay:5}});
 let save=fresh();
 // items removed from the game are refunded in chips (save.refund is shown once by the Equipment code)
 function migrate(sv){let back=0;
@@ -30,7 +30,12 @@ for(const k of Object.keys(sv.cards)){if(CK[k])continue;const l=sv.cards[k];back
   {const P=sv.set.prio;if(!P.includes('closest')){if(sv.set.target==='priority')P.push('closest');else P.unshift('closest')}for(const t of TYPES)if(!P.includes(t))P.push(t);delete sv.set.target}if(back){sv.chips+=back;sv.refund=(sv.refund||0)+back}return sv}
 const fromSaved=s=>migrate(Object.assign(fresh(),s,{ultV:s.ultV||1,set:Object.assign(fresh().set,s.set),stats:Object.assign(freshStats(),s.stats)}));
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)save=fromSaved(s)}catch(e){}
-function persist(){save.lastSeen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+// one tab owns the save: every page load claims it, and a tab that has lost it stops writing (tabLost in ui.js), so a
+// forgotten tab can't overwrite progress made in a newer one
+const TAB_KEY='spire-tab',TAB_ID=Date.now().toString(36)+Math.random().toString(36).slice(2);let tabStale=false;
+try{localStorage.setItem(TAB_KEY,TAB_ID)}catch(e){}
+const tabOwner=()=>{try{const o=localStorage.getItem(TAB_KEY);return!o||o===TAB_ID}catch(e){return true}};
+function persist(){if(tabStale)return;if(!tabOwner()){tabLost();return}save.lastSeen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 
 // ---- offline earnings ----
 function awayText(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m`}
