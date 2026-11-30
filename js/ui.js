@@ -169,9 +169,9 @@ function settingsClick(b){
   if(a==='tgtOpen'){openModal('target');return}
   if(a==='export'){const code=btoa(unescape(encodeURIComponent(JSON.stringify(save))));tx.value=code;tx.select();
     navigator.clipboard?.writeText(code).then(()=>toast('Backup code copied'),()=>toast('Select the code and copy it'))||toast('Select the code and copy it')}
-  else if(a==='import'){try{const s=JSON.parse(decodeURIComponent(escape(atob(tx.value.trim()))));if(s.v!==1)throw 0;save=fromSaved(s);persist();recalc();toast('Save imported');buildPanel();if(!run)showOv('start');openModal('settings')}catch(e){toast('That code did not work')}}
+  else if(a==='import'){let s;try{s=JSON.parse(decodeURIComponent(escape(atob(tx.value.trim()))));if(s.v!==1)throw 0}catch(e){toast('That code did not work');return}replaceSave(fromSaved(s));toast('Save imported');openModal('settings')}
   else if(a==='abandon'){if(run&&!run.over){closeModal();gameOver(true)}}
-  else if(a==='reset'){if(Date.now()-resetArm<3000){stopAuto();save=fresh();persist();run=null;enemies.length=ebs.length=0;ovTier=1;showOv('start');buildPanel();buildSpeeds();closeModal();toast('Progress reset')}else{resetArm=Date.now();b.textContent='Click again to confirm'}}
+  else if(a==='reset'){if(Date.now()-resetArm<3000){replaceSave(fresh());closeModal();toast('Progress reset')}else{resetArm=Date.now();b.textContent='Click again to confirm'}}
 }
 function optChange(e){if(e.target.id==='optDn')save.set.dmgNums=e.target.checked;if(e.target.id==='optPf')save.set.perf=e.target.checked;
   if(e.target.id==='optAuto'){save.set.auto=e.target.checked;if(!save.set.auto&&autoTimer){stopAuto();if(run&&run.over)showOv('over')}}
@@ -235,21 +235,22 @@ function historyHtml(){const H=save.hist,tabs=`<div class="mults"><button data-h
   const top=Math.max(...H.map(h=>h.cph));
   {const h=H.find(x=>x.at===hDetail&&x.d);if(h)return tabs+runDetailHtml(h,top,H.length)} // keyed by end time, so a run ending meanwhile doesn't change which one is shown
   return tabs+`<p class="note">Your last ${CFG.histMax} runs, newest first. Run time and coins per hour are in game time. Tap a run for its details.</p><div class="hist">${H.map((h,i)=>histRow(h,top,H.length,i)).join('')}</div>`}
-function histRow(h,top,n,i){const d=new Date(h.at),tap=i!=null&&h.d;
-    return`<div class="hrow${tap?' tap':''}"${tap?` data-hi="${h.at}" role="button" tabindex="0" aria-label="Details for tier ${h.t} wave ${h.w}"`:''}><div class="htop"><b>Tier ${h.t}</b><b>Wave ${h.w}</b>${h.best?'<span class="tag">best wave</span>':''}${h.quit?'<span class="tag mute">ended early</span>':''}${h.won?'<span class="tag">cleared</span>':''}<span class="hdate">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
-    <div class="hst"><span>Coins <b class="coin">${fmt(h.c)}</b></span><span>Coins/hour <b class="coin">${fmt(h.cph)}</b>${h.cph===top&&n>1?' ★':''}</span>${h.t>=2?`<span>Shards <b class="shard">${fmt(h.s)}</b></span>`:''}${h.ch?`<span>Chips <b class="chip">${fmt(h.ch)}</b></span>`:''}${h.al?`<span>Alloy <b class="alloy">${fmt(h.al)}</b></span>`:''}<span>Kills <b>${fmt(h.k)}</b></span>${h.df?`<span>Defied <b>${fmt(h.df)}</b></span>`:''}<span>Time <b>${dur(h.time)}</b></span>${h.d?.killer&&!h.won?`<span>Killed by <b>${ET[h.d.killer.t]?.n||h.d.killer.t}</b></span>`:''}</div>${tap?'<span class="hgo" aria-hidden="true">›</span>':''}</div>`}
+// history comes from the save, which can be imported from a shared code: escape every value that isn't a known name
+function histRow(h,top,n,i){const d=new Date(h.at),tap=i!=null&&h.d,ht=esc(h.t),hw=esc(h.w);
+    return`<div class="hrow${tap?' tap':''}"${tap?` data-hi="${esc(h.at)}" role="button" tabindex="0" aria-label="Details for tier ${ht} wave ${hw}"`:''}><div class="htop"><b>Tier ${ht}</b><b>Wave ${hw}</b>${h.best?'<span class="tag">best wave</span>':''}${h.quit?'<span class="tag mute">ended early</span>':''}${h.won?'<span class="tag">cleared</span>':''}<span class="hdate">${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>
+    <div class="hst"><span>Coins <b class="coin">${fmt(h.c)}</b></span><span>Coins/hour <b class="coin">${fmt(h.cph)}</b>${h.cph===top&&n>1?' ★':''}</span>${h.t>=2?`<span>Shards <b class="shard">${fmt(h.s)}</b></span>`:''}${h.ch?`<span>Chips <b class="chip">${fmt(h.ch)}</b></span>`:''}${h.al?`<span>Alloy <b class="alloy">${fmt(h.al)}</b></span>`:''}<span>Kills <b>${fmt(h.k)}</b></span>${h.df?`<span>Defied <b>${fmt(h.df)}</b></span>`:''}<span>Time <b>${dur(h.time)}</b></span>${h.d?.killer&&!h.won?`<span>Killed by <b>${esc(ET[h.d.killer.t]?.n||h.d.killer.t)}</b></span>`:''}</div>${tap?'<span class="hgo" aria-hidden="true">›</span>':''}</div>`}
 const HOW={melee:'hit',ram:'charge',beam:'beam',shot:'shot',spike:'spike barrage'};
 const ordinal=n=>n+(['th','st','nd','rd'][n%10>3||Math.floor(n%100/10)===1?0:n%10]);
 // one run's details: how it ended, who did the damage, what was on the field, and the spire's stats at the end
-function runDetailHtml(h,top,n){const D=h.d,K=D.killer,nm=k=>ET[k]?ET[k].n:k,ic=k=>ET[k]?mobIcon(ET[k]):'',rk=k=>ET[k]?RANKS[ET[k].r]:'';
+function runDetailHtml(h,top,n){const D=h.d,K=D.killer,nm=k=>esc(ET[k]?ET[k].n:k),hw=esc(h.w),ic=k=>ET[k]?mobIcon(ET[k]):'',rk=k=>ET[k]?RANKS[ET[k].r]:'';
   const v=Object.assign({},D.st),tot=Object.values(D.taken).reduce((a,b)=>a+b,0),T=Object.entries(D.taken).sort((a,b)=>b[1]-a[1]),F=Object.entries(D.field).sort((a,b)=>b[1]-a[1]);
-  const cause=h.won?`<p>Tier ${h.t} cleared on wave ${h.w}.</p>`:h.quit?`<p>You ended this run on wave ${h.w}.</p>`:K?`<div class="kill">${ic(K.t)}<div><b>Killed by: ${nm(K.t)}</b> <span class="tag mute">${rk(K.t)}</span>
-    <span class="note" style="display:block;margin:2px 0 0">Its ${K.n>1?ordinal(K.n)+' ':''}${HOW[K.how]||K.how} did <b>${fmt(K.hit)}</b> damage (${fmt(K.raw)} before defense and barrier). Max health was ${fmt(v.health)}.</span></div></div>`:'<p class="note">Not recorded.</p>';
+  const cause=h.won?`<p>Tier ${esc(h.t)} cleared on wave ${hw}.</p>`:h.quit?`<p>You ended this run on wave ${hw}.</p>`:K?`<div class="kill">${ic(K.t)}<div><b>Killed by: ${nm(K.t)}</b> <span class="tag mute">${rk(K.t)}</span>
+    <span class="note" style="display:block;margin:2px 0 0">Its ${K.n>1?esc(ordinal(K.n))+' ':''}${esc(HOW[K.how]||K.how)} did <b>${fmt(K.hit)}</b> damage (${fmt(K.raw)} before defense and barrier). Max health was ${fmt(v.health)}.</span></div></div>`:'<p class="note">Not recorded.</p>';
   return`<button class="hback" data-hback>‹ All runs</button>${histRow(h,top,n)}
   <div class="gh">How it ended</div>${cause}
   ${T.length?`<div class="gh">Damage taken · ${fmt(tot)}</div><div class="dmgby">${T.map(([k,d])=>`<div class="db">${ic(k)}<span>${nm(k)}</span><i style="--w:${(d/T[0][1]*100).toFixed(1)}%"></i><b>${fmt(d)}</b><small>${pct(d/tot)}</small></div>`).join('')}</div>`:''}
-  ${F.length?`<div class="gh">On the field at the end · ${F.reduce((a,b)=>a+b[1],0)}</div><div class="field">${F.map(([k,c])=>`<span title="${nm(k)}">${ic(k)}<b>${c}</b> ${nm(k)}</span>`).join('')}</div>`:''}
-  <div class="gh">Equipment</div><p class="note">${D.eq.length?D.eq.map(([k,l])=>`<b>${CK[k]?CK[k].n:k}</b> ${stars(l)}`).join(' · '):'None equipped'}</p>
+  ${F.length?`<div class="gh">On the field at the end · ${esc(F.reduce((a,b)=>a+b[1],0))}</div><div class="field">${F.map(([k,c])=>`<span title="${nm(k)}">${ic(k)}<b>${esc(c)}</b> ${nm(k)}</span>`).join('')}</div>`:''}
+  <div class="gh">Equipment</div><p class="note">${D.eq.length?D.eq.map(([k,l])=>`<b>${esc(CK[k]?CK[k].n:k)}</b> ${stars(l)}`).join(' · '):'None equipped'}</p>
   <div class="gh">Spire at the end</div><p class="note">Workshop upgrades included.</p>${statGrid(v,null)}`}
 $('eBtn').addEventListener('click',()=>modalKind==='enemies'?closeModal():openModal('enemies'));
 let eTabW=0,eTabT=0,eTab='wave',eSig='';
@@ -367,6 +368,10 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
   return''}
 function buildSpeeds(){$('speeds').innerHTML=speeds().map(s=>`<button data-sp="${s}" class="${save.set.speed===s?'on':''}">${s}×</button>`).join('')}
 $('speeds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save.set.speed=+b.dataset.sp;persist();buildSpeeds()}});
+// swap in another save (import, reset): drop the current run without paying it into either save, run the Ultimate
+// conversions an older save needs, and rebuild everything that shows the save
+function replaceSave(s){stopAuto();setPause(false);run=null;enemies.length=ebs.length=0;save=s;migrateUlts();persist();
+  ovTier=Math.min(ovTier,save.tierMax);showOv('start');buildPanel();buildSpeeds();buildUltBar()}
 const setPause=v=>{paused=v;$('pause').textContent=v?'Resume':'Pause';$('pause').classList.toggle('on',v);if(run&&!run.over)showOv(v?'paused':null)};
 $('pause').addEventListener('click',()=>setPause(!paused));
 $('perfBtn').addEventListener('click',()=>{save.set.perf=!save.set.perf;persist()});

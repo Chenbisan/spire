@@ -1,5 +1,13 @@
 # What's new in Spire
 
+## 1.79.1 — 2026-11-30
+- **Importing a save mid-run** now ends that run instead of letting it keep paying into the imported save. Speed buttons and Ultimate fire buttons update to match the imported save. Reset progress rebuilds the fire buttons too.
+- **Older backups import correctly:** their Ultimate levels are converted right away, not on the next reload.
+- **The Pause button** always shows "Pause" when a new run starts, even if you ended the last run from Settings while paused.
+- **Updating mid-run** (the update banner) now ends the run properly, so you keep its shards and it appears in Battle history.
+- **Protectors:** an enemy reusing a defeated enemy's slot no longer inherits its Protector link for a moment.
+- **Safer history:** run details from an imported save can no longer contain working page code.
+
 ## 1.79.0 — 2026-11-30
 - **No more in-run upgrades or cash.** Your spire's power now comes from the Workshop alone, and each Workshop level gives more to make up for it. Free upgrades (which only applied to cash upgrades) are gone, and the Utility tab keeps only Coins per kill.
 - **New pacing.** Enemies get tougher more gently within a run (health ×12 by wave 100, ×6,900 by wave 2,500, ×150,000 by wave 10,000), and much more between tiers (health ×70 per tier, attack ×30). Tuned so a player checking in every few hours unlocks tier 2 in about 7 hours, with each tier after taking longer. **Existing saves:** expect to farm a few tiers below your highest one for a while; your unlocked tiers stay unlocked.

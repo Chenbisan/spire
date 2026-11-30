@@ -33,6 +33,8 @@ const ultManual=k=>!!save.set.ultMan[k]&&!UK[k].passive;
 // the track layout used from 1.23 to 1.32 ([base, per level, levels, % growth]); old saves convert through it
 const ULT_V3={chain:{chance:[.1,.01,50],jumps:[2,.1,40],mult:[.4,.01,50],dmg:[2,.2,100]},frost:{slow:[.3,.013,50],rate:[.5,.07,50],radius:[.6,.028,50],brittle:[.002,.00018,100]},
     shock:{force:[40,0,100,.04],stun:[1,.05,60],radius:[.6,.008,50],cd:[90,-1.4,50]},grav:{radius:[50,1.2,50],pull:[70,0,100,.04],dur:[10,1,50],cd:[300,-4,60]},laser:{dmg:[3,.3,100],width:[10,.4,50],dur:[3,.2,60],cd:[60,-.8,60]}};
+// conversions for saves from older versions (save.ultV); run at load and by replaceSave (import), so an imported old backup is converted too
+function migrateUlts(){
 if((save.ultV||1)<2){for(const k in save.ults){const u=UK[k],o=ULT_OLD_LV[k];if(!u||!o)continue;
   for(const t of u.t){const l=save.ults[k][t.k];if(l&&o[t.k])save.ults[k][t.k]=Math.min((ULT_V3[k][t.k]||[0,0,t.lv])[2],Math.round(l/o[t.k]*((ULT_V3[k][t.k]||[0,0,t.lv])[2])))}
   for(const tk of Object.keys(save.ults[k]))if(!u.t.some(t=>t.k===tk)){let back=0;for(let i=0;i<save.ults[k][tk];i++)back+=Math.ceil(10*1.6**i);delete save.ults[k][tk];if(back){save.chips+=back;save.refund=(save.refund||0)+back}}}
@@ -62,7 +64,8 @@ if(save.ultV<8){for(const k in save.ults){const u=UK[k];if(!u)continue;for(const
 // what the old levels cost beyond the new price of that radius
 if(save.ultV<9){const f=save.ults.frost,t=UK.frost.t.find(x=>x.k==='radius'),o=t.old;if(f&&f.radius){const L=Math.min(o.lv,f.radius),r=o.base+(o.end-o.base)*L/o.lv;
   let paid=0;for(let i=0;i<L;i++)paid+=ultCost(Object.assign({},t,o,{open:0}),i);const nl=Math.max(0,Math.ceil((r-t.base)/t.step-1e-9));let now=0;for(let i=0;i<nl;i++)now+=ultCost(t,i);
-  f.radius=nl;const back=Math.floor(paid-now);if(back>0){save.chips+=back;save.refund=(save.refund||0)+back}}save.ultV=9;persist()}
+  f.radius=nl;const back=Math.floor(paid-now);if(back>0){save.chips+=back;save.refund=(save.refund||0)+back}}save.ultV=9;persist()}}
+migrateUlts();
 const ultFx=[]; // render-only effects (real time)
 function ultInit(){run.ult={};run.frostR=0;run.frostCap=0;for(const u of ULTS)run.ult[u.k]={cd:u.passive?0:uv(u.k,'cd')*.5,act:0,x:0,y:0,ang:0,after:0,tick:0}}
 const inRange=()=>enemies.filter(e=>!e.dead&&e.dist<=run.s.range+e.d.sz);

@@ -13,7 +13,7 @@ async function checkUpdate(){
 function showUpdate(v){UPD.v=v;$('updTxt').textContent=`Version ${v} is available`;$('updNew').href=CHANGELOG_URL;$('upd').hidden=false;updRunNote()}
 const updRunNote=()=>{if(!$('upd').hidden)TX('updSub',run&&!run.over?'Tap to refresh · ends the current run':'Tap to refresh')};
 $('updGo').addEventListener('click',async()=>{
-  TX('updSub','Updating…');persist();
+  TX('updSub','Updating…');if(run&&!run.over)gameOver(true);persist();
   // re-download the page and its files so the reload can't pick up stale cached copies
   const urls=[location.href.split('#')[0],...[...document.scripts].map(s=>s.src),...[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.href)]
     .filter(u=>u&&u.startsWith(location.origin));

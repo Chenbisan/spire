@@ -56,7 +56,7 @@ function newRun(tier){
   enemies.length=ebs.length=dnums.length=parts.length=tracers.length=0;for(const t of TYPES)typeN[t]=0;aliveN=0;
   run={tier,wave:1,waveT:0,spawnT:0,spawned:0,taken:{},killer:null,fireT:0,kills:0,coins:0,shards:0,chips:0,alloy:0,time:0,over:false,tm:CFG.tier(tier)};
   run.barT=0;recalc();run.hp=run.s.health;run.bar=run.barMax;ultInit();
-  paused=false;showOv(null);buildPanel();
+  setPause(false);showOv(null);buildPanel();
 }
 // an enemy type's stats on wave w of tier t (same formulas spawn() uses)
 function enemyStats(t,w,tier){const d=ET[t],tm=CFG.tier(tier);return{hp:d.hp*CFG.hpMul(w)*tm.hp,atk:d.dmg*CFG.dmgMul(w)*tm.dmg,spd:d.spd*tm.spd,weight:d.weight*CFG.wtMul(w)*tm.wt,coins:d.coin*tm.coin*CFG.killCoin(w)}}
@@ -90,7 +90,7 @@ function spawn(t,x,y){
   // RULE: enemy objects are recycled (ePool), across runs too, so EVERY per-enemy field set anywhere (markers, timestamps,
   // stacks, multipliers) must be reset here. Run time restarts at 0 each run, so a stale timestamp from an earlier run reads
   // as still active: that made recycled enemies start out shaken (Shockwave), heavy (Gravity Well) or unhealable (Laser)
-  e.shakenAt=e.heavyAt=e.noHealAt=e.hk=null;e.shakeM=1;e.bfAt=0;
+  e.shakenAt=e.heavyAt=e.noHealAt=e.hk=e.guard=null;e.guardStep=-1e9;e.hitAt=-1e9;e.shakeM=1;e.bfAt=0;
   e.sg=0;enemies.push(e);return e;
 }
 function nextWave(){
