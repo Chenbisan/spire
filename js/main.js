@@ -28,12 +28,12 @@ let bgLast=0,bgSave=0;
 function bgTick(){
   const now=performance.now();if(!document.hidden){bgLast=0;return}
   if(!bgLast){bgLast=now;return}
+  tracers.length=parts.length=dnums.length=0; // render-only effects age only while drawing, so drop them instead of letting them pile up
   const dt=Math.min(CFG.bgMaxGap,(now-bgLast)/1000);bgLast=now;
   if(now-bgSave>5000){bgSave=now;persist()}
   if(!run||run.over||paused)return;
   let a=dt*save.set.speed;const t0=performance.now();
   while(a>=CFG.step&&!run.over&&performance.now()-t0<CFG.bgBudget){update(CFG.step);a-=CFG.step}
-  tracers.length=0;
 }
 try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${CFG.bgTick})`],{type:'text/javascript'})));w.onmessage=bgTick}
 catch(e){setInterval(bgTick,CFG.bgTick)}

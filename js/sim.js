@@ -50,7 +50,7 @@ const enemies=[],ePool=[],ebs=[],ebPool=[],dnums=[],parts=[]; // ebs: Boss spike
 // At most maxTracers at once: when full, the oldest is replaced, so the screen always shows the latest shots
 const tracers=[];let traceI=0;
 function trace(x0,y0,x1,y1,k){const t={x0,y0,x1,y1,k,l:CFG.tracerLife};if(tracers.length<CFG.maxTracers)tracers.push(t);else tracers[traceI++%CFG.maxTracers]=t}
-function newRun(tier){
+function newRun(tier){if(tabStale)return; // a tab that lost the save can't start runs
   stopAuto();sepBuilt=false;
   for(const e of enemies)ePool.push(e);for(const b of ebs)ebPool.push(b);
   enemies.length=ebs.length=dnums.length=parts.length=tracers.length=0;for(const t of TYPES)typeN[t]=0;aliveN=0;
@@ -90,7 +90,7 @@ function spawn(t,x,y){
   // RULE: enemy objects are recycled (ePool), across runs too, so EVERY per-enemy field set anywhere (markers, timestamps,
   // stacks, multipliers) must be reset here. Run time restarts at 0 each run, so a stale timestamp from an earlier run reads
   // as still active: that made recycled enemies start out shaken (Shockwave), heavy (Gravity Well) or unhealable (Laser)
-  e.shakenAt=e.heavyAt=e.noHealAt=e.hk=e.guard=null;e.guardStep=-1e9;e.hitAt=-1e9;e.shakeM=1;e.bfAt=0;
+  e.shakenAt=e.heavyAt=e.noHealAt=e.hk=e.guard=null;e.guardGen=0;e.guardStep=-1e9;e.hitAt=-1e9;e.shakeM=1;e.bfAt=0;
   e.sg=0;enemies.push(e);return e;
 }
 function nextWave(){
@@ -121,7 +121,7 @@ function kill(e){
 function damage(e,v,crit,thorn,f=0){ // f: 1 = no damage number (damage over time), 2 = ignores shields, 4 = can't be redirected
   // guarded by a Protector (links are refreshed every CFG.guardEvery steps): the Protector
   // takes protectShare of it instead, with its own damage modifiers
-  if(e.guard&&e.guardStep>=GEN_STEP-CFG.guardEvery&&!e.guard.dead&&!(f&4)){const g=e.guard;g.hitAt=performance.now();return damage(g,v*CFG.protectShare,crit,thorn,f|4)}
+  if(e.guard&&e.guardStep>=GEN_STEP-CFG.guardEvery&&!e.guard.dead&&e.guard.gen===e.guardGen&&!(f&4)){const g=e.guard;g.hitAt=performance.now();return damage(g,v*CFG.protectShare,crit,thorn,f|4)}
   v*=ultDmgMult(e); // silver ultimates make enemies take more damage
   const blocked=e.shield>0&&!(f&2),st=save.stats;
   let a=0;if(blocked){e.shield--;st.blocked++}else{a=Math.min(v,Math.max(0,e.hp));e.hp-=v;st.dmg+=a;if(thorn)st.thorn+=a}
@@ -273,7 +273,7 @@ function update(dt){GEN_STEP++;
   // Protectors guard everyone within protectR (not other Protectors); the nearest one wins
   if(typeN.protector&&GEN_STEP%CFG.guardEvery===0)for(const p of enemies){if(p.dead||!p.d.protect)continue;const r2=CFG.protectR**2;
     forNear(p.x,p.y,CFG.protectR,o=>{if(o.d.protect)return;const d2=(o.x-p.x)**2+(o.y-p.y)**2;if(d2>r2)return;
-      if(o.guardStep===GEN_STEP&&o.guard&&(o.x-o.guard.x)**2+(o.y-o.guard.y)**2<=d2)return;o.guard=p;o.guardStep=GEN_STEP})}
+      if(o.guardStep===GEN_STEP&&o.guard&&(o.x-o.guard.x)**2+(o.y-o.guard.y)**2<=d2)return;o.guard=p;o.guardGen=p.gen;o.guardStep=GEN_STEP})}
   // healers pulse every healEvery s and heal a flat amount (a share of their own max health, so huge pools like bosses barely notice),
   // capped at healMax of the target's max health; each enemy at most once every CFG.healCd s, and healers never heal each other
   for(const h of healers){const r2=h.d.healR**2,amt=h.mhp*h.d.heal,cap=h.d.healMax,now=R.time;forNear(h.x,h.y,h.d.healR,o=>{if(o.d.heal||now-o.healAt<CFG.healCd-.01||(o.noHealAt!=null&&now-o.noHealAt<ULT.noHeal)||o.hp>=o.mhp||(o.x-h.x)**2+(o.y-h.y)**2>r2)return;o.healAt=now;o.hp=Math.min(o.mhp,o.hp+Math.min(amt,o.mhp*cap))})} // never more than healMax of the target's max health

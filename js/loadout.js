@@ -55,10 +55,11 @@ function refreshLoadout(){if(ui.tab!=='Equipment'&&ui.tab!=='Ultimates'&&ui.tab!
   if(sig===loSig)return;loSig=sig;const y=P.scrollTop;
   // a rebuild mustn't cancel a refund waiting for its second tap or drop keyboard focus: carry both over to the new buttons
   const armed=[...P.querySelectorAll('[data-respec][data-arm]')].map(b=>b.dataset.respec),a=document.activeElement,
-    focus=a&&a.tagName==='BUTTON'&&P.contains(a)?Object.entries(a.dataset).filter(([k])=>k!=='arm').map(([k,v])=>`[data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(v)}"]`).join(''):'';
+    focus=a&&a.tagName==='BUTTON'&&P.contains(a)?Object.entries(a.dataset).filter(([k])=>k!=='arm').map(([k,v])=>`[data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(v)}"]`).join(''):'',
+    fi=focus?[...P.querySelectorAll(focus)].indexOf(a):0; // several buttons can match (an equipped item's slot and its Armory button)
   P.innerHTML=ui.tab==='Equipment'?cardsHtml():ui.tab==='Ultimates'?ultsHtml():modsHtml();P.scrollTop=y;
   for(const k of armed){const b=P.querySelector(`[data-respec="${CSS.escape(k)}"]`);if(b)armRespec(b)}
-  if(focus){const b=P.querySelector(focus);if(b)b.focus({preventScroll:true})}}
+  if(focus){const M=P.querySelectorAll(focus),b=M[fi]||M[0];if(b)b.focus({preventScroll:true})}}
 function loadoutChanged(){persist();if(run&&!run.over)recalc();loSig='';refreshLoadout()}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(d.cbuy){const k=d.cbuy,l=cardLv(k),c=l?CARD.up[l-1]:CARD.buy;if(l>=5||save.chips<c)return;save.chips-=c;save.stats.chipsSpent=(save.stats.chipsSpent||0)+c;save.cards[k]=l+1;
@@ -99,7 +100,10 @@ function renamePreset(){const W=save.wsp,p=W.p[W.on],n=prompt('Name this build',
 // the refund button: tap once to see the amount, again to confirm
 const armRespec=b=>{b.dataset.arm=1;b.classList.add('arm');b.firstChild.textContent='Tap again to refund '};
 const respecBtn=(key,label)=>{const {cur,v}=respecValue(key);return v?`<button class="respec" data-respec="${key}" title="${cur==='coin'?'Undo every purchase here: levels are refunded at today\'s prices, with your current Lab discount':'Undo every purchase here for a full refund'}">${label} <span class="${cur}">+${fmt(v)}</span></button>`:''};
-if(save.refund){toast(`Refunded ${fmt(save.refund)} chips for removed upgrades`);delete save.refund;persist()}
-if(save.coinRefund){toast(`Refunded ${fmt(save.coinRefund)} coins for removed Workshop upgrades`);delete save.coinRefund;persist()}
-if(save.alloyRefund){toast(`Refunded ${fmt(save.alloyRefund)} alloy for the removed Vault module`);delete save.alloyRefund;persist()}
-if(save.shardRefund){toast(`Refunded ${fmt(save.shardRefund)} shards for removed research`);delete save.shardRefund;persist()}
+// one-time notices for refunds that migrations paid (at load, and after importing an older save)
+function showRefunds(){
+  if(save.refund){toast(`Refunded ${fmt(save.refund)} chips for removed upgrades`);delete save.refund;persist()}
+  if(save.coinRefund){toast(`Refunded ${fmt(save.coinRefund)} coins for removed Workshop upgrades`);delete save.coinRefund;persist()}
+  if(save.alloyRefund){toast(`Refunded ${fmt(save.alloyRefund)} alloy for the removed Vault module`);delete save.alloyRefund;persist()}
+  if(save.shardRefund){toast(`Refunded ${fmt(save.shardRefund)} shards for removed research`);delete save.shardRefund;persist()}}
+showRefunds();

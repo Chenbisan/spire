@@ -65,7 +65,7 @@ if(save.ultV<8){for(const k in save.ults){const u=UK[k];if(!u)continue;for(const
 if(save.ultV<9){const f=save.ults.frost,t=UK.frost.t.find(x=>x.k==='radius'),o=t.old;if(f&&f.radius){const L=Math.min(o.lv,f.radius),r=o.base+(o.end-o.base)*L/o.lv;
   let paid=0;for(let i=0;i<L;i++)paid+=ultCost(Object.assign({},t,o,{open:0}),i);const nl=Math.max(0,Math.ceil((r-t.base)/t.step-1e-9));let now=0;for(let i=0;i<nl;i++)now+=ultCost(t,i);
   f.radius=nl;const back=Math.floor(paid-now);if(back>0){save.chips+=back;save.refund=(save.refund||0)+back}}save.ultV=9;persist()}}
-migrateUlts();
+migrateUlts();showRefunds(); // the conversions above can pay refunds too
 const ultFx=[]; // render-only effects (real time)
 function ultInit(){run.ult={};run.frostR=0;run.frostCap=0;for(const u of ULTS)run.ult[u.k]={cd:u.passive?0:uv(u.k,'cd')*.5,act:0,x:0,y:0,ang:0,after:0,tick:0}}
 const inRange=()=>enemies.filter(e=>!e.dead&&e.dist<=run.s.range+e.d.sz);

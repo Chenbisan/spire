@@ -6,8 +6,31 @@ const freshStats=()=>({since:Date.now(),time:0,coins:0,offCoins:0,shards:0,dmg:0
   elite:0,boss:0,chips:0,alloy:0,multi:0,bounces:0,absorbed:0,offShards:0,offChips:0,ultUses:0,supers:0,kbs:0,defies:0,stolen:0,winds:0,respecs:0,chipsSpent:0,alloySpent:0,waves:0,wsUps:0,wsCoins:0,lab:0,labShards:0,tiers:{}});
 const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:(P=>P.concat(TYPES.filter(t=>!P.includes(t))))(['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic']),perf:false,speed:1,auto:true,autoDelay:5}});
 let save=fresh();
+// saves can be imported from shared codes, so every number in one is forced to a finite, non-negative number before
+// anything uses it (and before it can reach the page): text or objects where numbers belong become 0
+const num=v=>{const n=+v;return typeof v!=='object'&&isFinite(n)&&n>=0?n:0};
+const numMap=(m,int)=>{const o={};if(m&&typeof m==='object')for(const k in m){const v=num(m[k]);o[k]=int?Math.floor(v):v}return o};
+const tierMap=m=>{const o=numMap(m,true);for(const k in o)if(!/^\d+$/.test(k))delete o[k];return o}; // keyed by tier number
+function cleanSave(sv){const F=fresh();
+  for(const k in F)if(typeof F[k]==='number')sv[k]=num(sv[k]);
+  sv.tierMax=Math.max(1,Math.floor(sv.tierMax));sv.ultV=Math.max(1,Math.floor(sv.ultV));
+  for(const k of ['best','ms','cleared'])sv[k]=tierMap(sv[k]);
+  for(const k of ['ws','lab','cards','mods'])sv[k]=numMap(sv[k],true);
+  for(const k in sv.cards)sv.cards[k]=Math.min(5,sv.cards[k]); // Equipment goes to 5 stars
+  const U={};if(sv.ults&&typeof sv.ults==='object')for(const k in sv.ults)U[k]=numMap(sv.ults[k],true);sv.ults=U;
+  if(sv.wsp&&Array.isArray(sv.wsp.p)){sv.wsp.on=Math.floor(num(sv.wsp.on));sv.wsp.p=sv.wsp.p.filter(p=>p&&typeof p==='object').map(p=>({n:String(p.n==null?'':p.n).slice(0,20),ws:numMap(p.ws,true)}))}
+  const st=sv.stats&&typeof sv.stats==='object'?sv.stats:{},tiers=st.tiers;sv.stats=numMap(st);sv.stats.tiers={};
+  if(tiers&&typeof tiers==='object')for(const t in tiers)if(/^\d+$/.test(t))sv.stats.tiers[t]=numMap(tiers[t]);
+  if(!Array.isArray(sv.hist))sv.hist=[];
+  sv.hist=sv.hist.filter(h=>h&&typeof h==='object').map(h=>{const o=Object.assign({},h);for(const k of ['at','t','w','df','c','s','ch','al','cph','time','k'])o[k]=num(h[k]);
+    if(h.d&&typeof h.d==='object'){const d=h.d,K=d.killer&&typeof d.killer==='object'?d.killer:null;
+      o.d={st:numMap(d.st),taken:numMap(d.taken),field:numMap(d.field,true),eq:Array.isArray(d.eq)?d.eq.filter(Array.isArray).map(([k,l])=>[String(k),Math.min(5,Math.floor(num(l)))]):[],
+        killer:K&&{t:String(K.t),how:String(K.how),n:Math.floor(num(K.n)),hit:num(K.hit),raw:num(K.raw)}}}else delete o.d;return o});
+  const set=sv.set;if(set&&typeof set==='object'){set.speed=num(set.speed)||1;set.autoDelay=num(set.autoDelay);
+    if(Array.isArray(set.prio))set.prio=set.prio.filter((t,i,a)=>(t==='closest'||TYPES.includes(t))&&a.indexOf(t)===i)}
+  return sv}
 // items removed from the game are refunded in chips (save.refund is shown once by the Equipment code)
-function migrate(sv){let back=0;
+function migrate(sv){cleanSave(sv);let back=0;
   // 1.72: Equipment slots moved from chips to the Lab; slots already bought are kept as research levels
   if(sv.cardSlots>CARD.slots0){sv.lab.slots=Math.max(sv.lab.slots||0,sv.cardSlots-CARD.slots0)}delete sv.cardSlots;
   // 1.79: in-run upgrades and cash are gone. Refund the coins spent on cash stats (at today's Workshop discount, as a respec would),
@@ -29,12 +52,12 @@ for(const k of Object.keys(sv.cards)){if(CK[k])continue;const l=sv.cards[k];back
   // target priority: one list with a 'closest' divider (types above it are shot first, in order)
   {const P=sv.set.prio;if(!P.includes('closest')){if(sv.set.target==='priority')P.push('closest');else P.unshift('closest')}for(const t of TYPES)if(!P.includes(t))P.push(t);delete sv.set.target}if(back){sv.chips+=back;sv.refund=(sv.refund||0)+back}return sv}
 const fromSaved=s=>migrate(Object.assign(fresh(),s,{ultV:s.ultV||1,set:Object.assign(fresh().set,s.set),stats:Object.assign(freshStats(),s.stats)}));
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)save=fromSaved(s)}catch(e){}
-// one tab owns the save: every page load claims it, and a tab that has lost it stops writing (tabLost in ui.js), so a
-// forgotten tab can't overwrite progress made in a newer one
+// one tab owns the save: every page load claims it (before reading it, so the old tab's last write is included), and a tab
+// that has lost it stops writing (tabLost in ui.js), so a forgotten tab can't overwrite progress made in a newer one
 const TAB_KEY='spire-tab',TAB_ID=Date.now().toString(36)+Math.random().toString(36).slice(2);let tabStale=false;
-try{localStorage.setItem(TAB_KEY,TAB_ID)}catch(e){}
 const tabOwner=()=>{try{const o=localStorage.getItem(TAB_KEY);return!o||o===TAB_ID}catch(e){return true}};
+try{localStorage.setItem(TAB_KEY,TAB_ID)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)save=fromSaved(s)}catch(e){}
 function persist(){if(tabStale)return;if(!tabOwner()){tabLost();return}save.lastSeen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 
 // ---- offline earnings ----

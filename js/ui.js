@@ -2,7 +2,7 @@
 // ---- auto-restart after a run ends ----
 let autoLeft=0,autoTimer=null;
 function stopAuto(){clearInterval(autoTimer);autoTimer=null;autoLeft=0}
-function startAuto(){stopAuto();if(!save.set.auto)return;autoLeft=save.set.autoDelay;
+function startAuto(){stopAuto();if(tabStale)return;if(!save.set.auto)return;autoLeft=save.set.autoDelay;
   autoTimer=setInterval(()=>{autoLeft--;const el=document.getElementById('autoTxt');if(el)el.textContent=autoLeft;if(autoLeft<=0){stopAuto();newRun(ovTier)}},1000)}
 const hpBar=$('hpBar'),waveBar=$('waveBar'),barBar=$('barBar');let lastHp=-1,lastWv=-1,lastBar=-1;
 function bars(){
@@ -184,7 +184,7 @@ function openModal(kind){if(modal.hidden)modalFrom=document.activeElement;modalK
   modal.querySelector('.card').classList.toggle('fixh',kind==='enemies'||kind==='help');mBody.innerHTML=kind==='help'?helpView():kind==='enemies'?enemyHtml():kind==='history'?historyHtml():kind==='target'?targetHtml():settingsHtml();modal.hidden=false;mBody.scrollTop=0;$('mClose').focus()}
 function closeModal(){modal.hidden=true;modalKind=null;const f=modalFrom;modalFrom=null;if(f&&f.isConnected&&f.focus)f.focus()}
 // keep Tab inside the open modal
-modal.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const F=[...modal.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!F.length)return;
+modal.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const F=[...modal.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!F.length)return;
   const i=F.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();F[F.length-1].focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}});
 function refreshHistory(){if(modalKind==='history')mBody.innerHTML=historyHtml()}
 function statsHtml(){const S=save.stats,H=save.hist.slice(0,10),recent=H.length?H.reduce((a,h)=>a+h.cph,0)/H.length:0,day=new Date(S.since);
@@ -372,18 +372,20 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
 function buildSpeeds(){$('speeds').innerHTML=speeds().map(s=>`<button data-sp="${s}" class="${save.set.speed===s?'on':''}" aria-pressed="${save.set.speed===s}">${s}×</button>`).join('')}
 $('speeds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save.set.speed=+b.dataset.sp;persist();buildSpeeds()}});
 // another tab took the save: stop this one (its run can't be saved) and cover the page until it's reloaded or closed
-function tabLost(){if(tabStale)return;tabStale=true;stopAuto();run=null;enemies.length=ebs.length=0;
-  const d=document.createElement('div');d.className='tabov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-  d.innerHTML='<div class="card"><h2>Open in another tab</h2><p>Spire is running in another tab, and only one tab can save your progress. Close this one, or reload it to play here with your latest progress.</p><button class="go" id="tabHere">Play here</button></div>';
+// it can be called from persist() in the middle of gameOver or nextWave, so the run is stopped in place (over, paused), not cleared
+function tabLost(){if(tabStale)return;tabStale=true;stopAuto();if(run)run.over=true;paused=true;
+  for(const el of document.body.children)el.inert=true; // nothing underneath can be reached, by pointer or keyboard
+  const d=document.createElement('div');d.className='tabov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','tabH');
+  d.innerHTML='<div class="card"><h2 id="tabH">Open in another tab</h2><p>Spire is running in another tab, and only one tab can save your progress. Close this one, or reload it to play here with your latest progress.</p><button class="go" id="tabHere">Play here</button></div>';
   document.body.appendChild(d);$('tabHere').addEventListener('click',()=>location.reload());$('tabHere').focus()}
 // swap in another save (import, reset): drop the current run without paying it into either save, run the Ultimate
 // conversions an older save needs, and rebuild everything that shows the save
 function replaceSave(s){stopAuto();setPause(false);run=null;enemies.length=ebs.length=0;save=s;migrateUlts();persist();
-  ovTier=Math.min(ovTier,save.tierMax);showOv('start');buildPanel();buildSpeeds();buildUltBar()}
+  ovTier=save.tierMax;showOv('start');buildPanel();buildSpeeds();buildUltBar();showRefunds()}
 const setPause=v=>{paused=v;$('pause').textContent=v?'Resume':'Pause';$('pause').classList.toggle('on',v);if(run&&!run.over)showOv(v?'paused':null)};
 $('pause').addEventListener('click',()=>setPause(!paused));
 $('perfBtn').addEventListener('click',()=>{save.set.perf=!save.set.perf;persist();$('perfBtn').setAttribute('aria-pressed',save.set.perf)});
 $('perfBtn').setAttribute('aria-pressed',save.set.perf);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)return closeModal();if(e.target.matches?.('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+addEventListener('keydown',e=>{if(tabStale)return;if(e.key==='Escape'&&!modal.hidden)return closeModal();if(e.target.matches?.('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Space'){e.preventDefault();if(run&&!run.over)setPause(!paused)}
   const n=+e.key,sp=speeds();if(n>=1&&n<=sp.length){save.set.speed=sp[n-1];persist();buildSpeeds()}});

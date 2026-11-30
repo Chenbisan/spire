@@ -1,5 +1,13 @@
 # What's new in Spire
 
+## 1.79.4 — 2026-11-30
+- **Safer imports:** every number in a save is checked when it loads, so a tampered backup code can't put page code into the tier list, Records or Ultimates, and can't crash the game with impossible values. Normal saves load exactly as before.
+- **Second tabs:** a tab that loses the save in the middle of finishing a run now stops cleanly. Before, it could freeze and quietly start a new run behind the notice. The notice also blocks the keyboard now, and a new tab claims the save before reading it, so it gets the old tab's last save.
+- **Hidden tab:** particles and damage numbers no longer pile up and burst out when you come back to the tab.
+- **Protectors:** a defeated Protector's slot being reused mid-run no longer steals damage for a moment.
+- **Importing:** refund messages show right away, and the newest tier is selected.
+- **Keyboard:** Tab reaches the changelog link in Settings, and focus stays on the right Equipment button after it changes.
+
 ## 1.79.3 — 2026-11-30
 - **Big numbers round cleanly:** 999,600 now shows as 1.00M (not 1000K) and 9,996 as 10.0K.
 - **Workshop builds:** switching to a build you can't fully afford now leaves both builds unchanged, so no levels are ever dropped (this shouldn't happen in normal play).
