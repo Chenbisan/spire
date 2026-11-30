@@ -7,12 +7,12 @@ const speeds=()=>[1,2,3,5,8,12,16,24].filter(s=>s<=labVal('speed'));
 // ================= stats =================
 // maxOfRange: the stat is capped at that share of your current range (bounce range)
 const curRange=()=>run&&run.s&&run.s.range!=null?run.s.range:valAt(SK.range,save.ws.range||0);
-// average damage multiplier from crits: 1 + crit × (crit damage − 1) + crit × super crit × crit damage × (super crit damage − 1).
-// Ultimates use it; shots average out to the same thing (see critDmg)
 // Workshop price of level lv of stat s. sw: past level [0], each further level also costs (1 + [1])× more
 // than the extra on the one before, so the price climbs faster and faster (range, for now, so huge ranges stay out of reach)
 const steepM=(st,lv)=>st&&lv>st[0]?(1+st[1])**((lv-st[0])*(lv-st[0]+1)/2):1;
 const upCost=(s,lv)=>s.w[0]*s.w[1]**lv*steepM(s.sw,lv);
+// average damage multiplier from crits: 1 + crit × (crit damage − 1) + crit × super crit × crit damage × (super crit damage − 1).
+// Ultimates use it; shots average out to the same thing (see critDmg)
 const critX=s=>1+s.crit*(s.critMult-1)+s.crit*s.superCrit*s.critMult*(s.superMult-1);
 // one hit's crit roll (c: 0 none, 1 crit, 2 super crit) and its multiplier. Chances past 100% always proc, and the extra
 // scales the bonus instead: at 150% crit every shot crits for 1 + 1.5 × (crit damage − 1); likewise for super crits
@@ -179,7 +179,7 @@ function gameOver(quit,won){
   showOv('over');buildPanel();
 }
 // what the history details show: the spire's stats when the run ended, what hit it, and what was on the field
-function runSnapshot(R){const st={},field={},r=x=>+x.toPrecision(5);for(const s of ST)if(!s.ws)st[s.k]=r(R.s[s.k]);
+function runSnapshot(R){const st={},field={},r=x=>+x.toPrecision(5);for(const s of ST)st[s.k]=r(R.s[s.k]);
   for(const e of enemies)if(!e.dead)field[e.t]=(field[e.t]||0)+1;
   const taken={};for(const k in R.taken)taken[k]=r(R.taken[k]);
   return{st,taken,field,killer:R.killer&&{...R.killer,hit:r(R.killer.hit),raw:r(R.killer.raw)},eq:save.cardEq.map(k=>[k,cardLv(k)])}}
@@ -283,7 +283,7 @@ function update(dt){GEN_STEP++;
   if(!tgt)R.fireT=Math.min(R.fireT,fi);
   else while(R.fireT>=fi){R.fireT-=fi;if(tgt.dead){tgt=nextTarget(pr);if(!tgt){R.fireT=Math.min(R.fireT,fi);break}}fire(tgt);
     const mc=s.multiChance+R.fx.multi;
-    if(mc>0&&Math.random()<mc){const extra=multiPicks(tgt,pr,Math.floor(s.multiTargets));for(const e of extra)if(!e.dead)fire(e);if(extra.length)save.stats.multi++}}
+    if(mc>0&&Math.random()<mc){const extra=multiPicks(tgt,pr,Math.floor(s.multiTargets));for(const e of extra)if(!e.dead&&e!==tgt)fire(e);if(extra.length)save.stats.multi++}}
   for(let i=ebs.length-1;i>=0;i--){const b=ebs[i];b.px=b.x;b.py=b.y;
     // Boss spikes follow their curve and land on the spire when it ends (spikes have no attacker, so no Thorns)
     if(b.sp){b.u+=dt/b.T;if(b.u>=1){ebs[i]=ebs[ebs.length-1];ebs.pop();ebPool.push(b);hitTower(b.dmg,null,'spike',b.st);if(R.over)return;continue}
@@ -313,7 +313,7 @@ function sepBuild(){
 // anyone ahead of it; if blocked, it slides along the blocker with the rest of the step. Long moves (Shockwave,
 // knockback) go in cell-sized chunks so they stop at the crowd too. Returns how far it actually moved.
 function walk(e,ux,uy,m){
-  if(!sepBuilt||enemies[e.gi]!==e||e.d.ghost){e.x+=ux*m;e.y+=uy*m;return m} // not in this step's grid, or ignores collision: moves freely // not in this step's grid (just spawned): moves freely
+  if(!sepBuilt||enemies[e.gi]!==e||e.d.ghost){e.x+=ux*m;e.y+=uy*m;return m} // not in this step's grid (just spawned), or ignores collision: moves freely
   let moved=0;while(m>1e-9){const c=Math.min(m,SEPC*.5),d=walk1(e,ux,uy,c);moved+=d;m-=c;if(d<c*.5)break}return moved}
 function walk1(e,ux,uy,m){
   const i=e.gi,x0=e.x,y0=e.y;let t=clampT(i,x0,y0,ux,uy,m),x=x0+ux*t,y=y0+uy*t;

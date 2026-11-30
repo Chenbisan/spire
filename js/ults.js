@@ -5,7 +5,7 @@ const ultLv=(k,t)=>(save.ults[k]||{})[t]||0, ultOwned=k=>!!save.ults[k];
 // at the spire drains hackRate random levels a second (each remaining level equally likely), so an Ultimate with more
 // levels lasts longer. In a run an Ultimate works at its remaining levels, and with none left it's off (ultLive false)
 // until the Hacker dies
-const hackOf=k=>typeof run!=='undefined'&&run&&!run.over&&run.hack&&run.hack[k];
+const hackOf=k=>run&&!run.over&&run.hack&&run.hack[k];
 const ultLvTot=k=>UK[k].t.reduce((a,t)=>a+ultLv(k,t.k),0);
 const hackF=k=>{const h=hackOf(k);if(!h)return 0;const T=ultLvTot(k);return T?Math.min(1,h.n/T):1};
 const ultLive=k=>ultOwned(k)&&hackF(k)<1;
@@ -309,8 +309,7 @@ function drawUlts(sc,W){const R=run;if(!R||!R.ult)return;const now=performance.n
       ctx.strokeStyle=C.bolt;ctx.globalAlpha=1-k;ctx.fillStyle=C.bolt;ctx.beginPath();ctx.arc(f.x,f.y,5*dpr/sc,0,6.283);ctx.fill();
       ctx.lineWidth=2*dpr/sc;ctx.beginPath();for(const [x0,y0,x1,y1,jx,jy] of f.segs){const L=Math.hypot(x1-x0,y1-y0)*.35;ctx.moveTo(x0,y0);ctx.lineTo((x0+x1)/2+jx*L,(y0+y1)/2+jy*L);ctx.lineTo(x1,y1)}ctx.stroke()}
     else if(f.k==='boom'){ctx.fillStyle=C.chip;ctx.globalAlpha=(1-k)*.35;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.4+.6*k),0,6.283);ctx.fill();ctx.strokeStyle=C.chip;ctx.lineWidth=2*dpr/sc;ctx.globalAlpha=(1-k)*.8;ctx.stroke()}
-    else if(f.k==='collapse'){ctx.strokeStyle=C.shard;ctx.lineWidth=3*dpr/sc;ctx.globalAlpha=(1-k)*.8;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1-k),0,6.283);ctx.stroke()}
-    else if(f.k==='shock'){ctx.strokeStyle=C.gold;ctx.lineWidth=(f.after?2.5:4)*dpr/sc;ctx.globalAlpha=(1-k)*.8;ctx.beginPath();ctx.arc(0,0,CFG.towerR+k*f.r,0,6.283);ctx.stroke()}}
+    else if(f.k==='collapse'){ctx.strokeStyle=C.shard;ctx.lineWidth=3*dpr/sc;ctx.globalAlpha=(1-k)*.8;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1-k),0,6.283);ctx.stroke()}}
   ctx.globalAlpha=1;
   // per-enemy markers: one pass sorts out who needs which, then each kind is drawn as one batch
   const PR=MK_P,CH=MK_C,FZ=MK_F,SN=MK_S;PR.length=CH.length=FZ.length=SN.length=0;
@@ -342,7 +341,7 @@ function ultsHtml(){
       for(const t of u.t){const l=ultLv(u.k,t.k),mx=!t.open&&l>=t.lv,cur=ultVal(u,t.k,l),{n,c}=mx?{n:0,c:0}:ultBuyPlan(u.k,t),nx=ultVal(u,t.k,l+n);
         h+=`<div class="utr"><div><b>${t.n}</b> <span class="v">${t.f(cur)}${mx?'':` → ${t.f(nx)}`}</span><i class="uprog"><i style="transform:scaleX(${Math.min(1,l/t.lv)})"></i></i><span class="v">${t.open?`Lv ${l} · no cap`:`Lv ${l}/${t.lv}`}</span></div>${mx?'<button class="buy" disabled>Max</button>':`<button class="buy chip" data-uup="${u.k}" data-t="${t.k}" ${save.chips>=c?'':'disabled'}><span class="q">+${n}</span>${fmt(c)}</button>`}</div>`}
       h+=respecBtn('ult:'+u.k,'Refund upgrades');
-      h+=u.aura?'<p class="note" style="margin:4px 0 0">Always on, no cooldown.</p>':u.passive?'<p class="note" style="margin:4px 0 0">Triggers on your shots, no cooldown.</p>':`<div class="subs" style="margin:6px 0 0"><button data-umode="${u.k}" data-v="auto" class="${ultManual(u.k)?'':'on'}">Auto</button><button data-umode="${u.k}" data-v="man" class="${ultManual(u.k)?'on':''}">Manual</button></div>`;
+      h+=u.aura?'<p class="note" style="margin:4px 0 0">Always on, no cooldown.</p>':u.passive?'<p class="note" style="margin:4px 0 0">Triggers on your shots, no cooldown.</p>':`<div class="subs" style="margin:6px 0 0"><button data-umode="${u.k}" data-v="auto" class="${ultManual(u.k)?'':'on'}" aria-pressed="${!ultManual(u.k)}">Auto</button><button data-umode="${u.k}" data-v="man" class="${ultManual(u.k)?'on':''}" aria-pressed="${ultManual(u.k)}">Manual</button></div>`;
       h+='</div>'}
     h+='</div>'}
   return h+`</div><p class="note" style="margin-top:8px">Bought with <b class="chip">chips</b> (shared with Equipment). Every ultimate you own is active. Damage is your spire damage × your average crit multiplier (${fmt(critX(run&&!run.over?run.s:spireStats().v))}× now), so every crit stat makes Ultimates hit harder; Ultimates only roll crits when one says so. Its medals come from how complete it is (the average of its 4 upgrades): ${medalList()}. Silver, Gold and Platinum each add a bonus. Strength upgrades have ${ULT.levels} levels; the others have fewer, bigger steps. Every step costs more than the last, so there's always a next one to save for.</p>`}
@@ -356,7 +355,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else return;
   persist();loSig='';refreshLoadout();buildUltBar()});
 // ---- manual fire buttons under the arena ----
-function buildUltBar(){const el=$('ultBar');el.innerHTML=ULTS.filter(u=>ultOwned(u.k)&&ultManual(u.k)).map(u=>`<button class="ultb" data-fire="${u.k}" style="--c:var(--${u.col})" title="${u.n}">${ultIcon(u)}<span></span></button>`).join('')}
+function buildUltBar(){const el=$('ultBar');el.innerHTML=ULTS.filter(u=>ultOwned(u.k)&&ultManual(u.k)).map(u=>`<button class="ultb" data-fire="${u.k}" style="--c:var(--${u.col})" title="${u.n}" aria-label="Fire ${u.n}">${ultIcon(u)}<span></span></button>`).join('')}
 function refreshUltBar(){for(const b of $('ultBar').children){const k=b.dataset.fire,st=run&&!run.over&&run.ult&&run.ult[k],t=b.querySelector('span'),off=st&&!ultLive(k);
   const ready=st&&!off&&st.cd<=0&&st.act<=0,txt=!st?'':off?'hacked':st.act>0?'on':ready?'ready':Math.ceil(st.cd)+'s';if(t.textContent!==txt)t.textContent=txt;b.classList.toggle('ready',!!ready);b.disabled=!ready}}
 // hacked Ultimates: one chip each with the share of levels drained so far (shut off at 100%)

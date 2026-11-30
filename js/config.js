@@ -1,13 +1,13 @@
 // Spire — balance and content tables. Tweak numbers here.
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION='1.79.2';
+const APP_VERSION='1.79.3';
 const CHANGELOG_URL='https://github.com/chenbisan/spire/blob/main/CHANGELOG.md';
 // ================= CONFIG: tweak everything here =================
 const CFG={
   step:1/60, waveLen:30, spawnLen:15,  // a wave lasts waveLen game s: enemies spawn during the first spawnLen s, then a break until the next wave
   arenaR:100, spawnR:110, spawnRatio:1.35, viewRatio:[1.15,1.5,510], frostView:1.1, fadeIn:.5,  // viewRatio: the view fits range × this, growing from [0] at the base range to [1] at [2] m so there's room to see enemies walk in; frostView: the view also fits Frost Field's radius × this, and enemies spawn outside it
   offscreen:25,  // offscreen: how far past the screen edge enemies spawn (m)
-   // spawn ring 35% beyond your range; the view fits range ×1.12 so enemies walk in from off-screen; new enemies fade in (game s)
+   // spawn ring 35% beyond your range; the view fits range × viewRatio so enemies walk in from off-screen; new enemies fade in (game s)
   fold:1.25,  // share of the folded in-run gain (wf / wr on stats) the Workshop gives; tuned in sims
   capCoin:1e7,capGrow:11.5, // capped stats: one level's price a typical buyer pays at tier 2 (measured) and its growth per tier (coins ×8 per tier × ~1.3× longer per tier × the Lab discount); see capLevel
   towerR:14, ebSpd:120,  // ebSpd: Boss spike speed for Frost melt (every other shot is hitscan)
@@ -50,11 +50,16 @@ const CFG={
   // hit flash length (real ms)
   hitFlash:180, beamFade:350,
   thornRes:{4:.5,5:.7,6:.7}, // Thorns resistance by rank: Super Elite 50%, Boss and Special Elite 70%
-  tracerLife:.12, maxTracers:300, streakMax:90, shotPx:2.5, streakPx:110, enemyPx:4, towerPx:7,  // enemyPx: when the view zooms far out, enemies are drawn bigger so a Fast (the smallest) is still this many screen px across its radius (sizes stay in proportion; hitboxes don't change); towerPx: the same for the spire  // tracers are at least shotPx screen px wide and at most streakPx screen px (or streakMax m, if longer) long, ending at the target   // shot streaks: real seconds a landed shot's trail lingers; longest drawn trail
+  // shot tracers: real seconds a tracer lingers and how many show at once; at least shotPx screen px wide and at most streakPx screen px
+  // (or streakMax m, if longer) long, ending at the target. enemyPx: when the view zooms far out, enemies are drawn bigger so a Fast
+  // (the smallest) is still this many screen px across its radius (sizes stay in proportion; hitboxes don't change); towerPx: the same for the spire
+  tracerLife:.12, maxTracers:300, streakMax:90, shotPx:2.5, streakPx:110, enemyPx:4, towerPx:7,
+  // enemies keep (sum of sizes × sepGap) apart; sepPush = how hard they shove per step; restSteps: a fully blocked enemy waits this many steps before
+  // checking for room again; walkMin: slow movers step once they've built up this many metres; sepChecks: safety cap on neighbours checked per enemy
+  // per step; simBudget: max ms of simulation per frame
   sepGap:.9, sepPush:.8, restSteps:3, walkMin:.3, sepChecks:400, sepEveryOther:800, simBudget:20,
   // background running (tab hidden): tick every bgTick ms, at most bgBudget ms of work per tick, and at most bgMaxGap s caught up per tick
-  bgTick:250, bgBudget:150, bgMaxGap:5, nearR:60, dotHz:10, boltsDrawn:20, // nearR: a retargeting shot looks this far through the grid first; dotHz: damage-over-time ultimates (Laser, Gravity Well) apply damage this many times per game second // restSteps: a fully blocked enemy waits this many steps before checking for room again; walkMin: slow movers step once they've built up this many metres // sepChecks: safety cap on neighbours checked per enemy per step; simBudget: max ms of simulation per frame
-          // enemies keep (sum of sizes × sepGap) apart; sepPush = how hard they shove per step
+  bgTick:250, bgBudget:150, bgMaxGap:5, nearR:60, dotHz:10, boltsDrawn:20, // nearR: a retargeting shot looks this far through the grid first; dotHz: damage-over-time ultimates (Laser, Gravity Well) apply damage this many times per game second
 };
 // stat: base, wa/wm = per Workshop level (added / multiplied), w = [cost, growth]. Every stat is a Workshop stat: in-run upgrades and cash
 // were removed in 1.79 and their gain folded in, as each stat's old in-run gain × the in-run levels a run typically had at its midpoint per
@@ -116,9 +121,9 @@ const LAB=[
 ];
 const LAB_GROUPS=['Combat','Economy','Systems'];
 const LK=Object.fromEntries(LAB.map(l=>[l.k,l]));
-// research removed from the game, with its old cost [first level, growth], so saves get the shards back
 // Workshop stats removed in 1.79 with cash (their coins are refunded): [cost, growth]
 const WS_GONE={cashBonus:[20,1.2],waveCash:[20,1.2],freeAttack:[30,1.25],freeDefense:[30,1.25],freeUtility:[30,1.25],startCash:[20,1.2]};
+// research removed from the game, with its old cost [first level, growth], so saves get the shards back
 const LAB_GONE={offSpd:[20,1.6],offCap:[15,1.5],auto:[150,1]}; // offCap (Offline duration) removed in 1.71: offline earnings have no cap
 // Enemy shapes as unit polygons (scaled by sz). Used by the canvas and the Help icons.
 const regPoly=(n,r,rot=0)=>Array.from({length:n},(_,i)=>{const a=rot+i*2*Math.PI/n;return[Math.cos(a)*r,Math.sin(a)*r]});
@@ -142,11 +147,11 @@ const RANKS=['','Normal','Veteran','Elite','Super Elite','Boss','Special Elite']
 // display order (Special Elites sit between Super Elites and the Boss); a rank with no types yet is skipped
 const RANK_ORDER=[RK.NORMAL,RK.VETERAN,RK.ELITE,RK.SUPER,RK.SPECIAL,RK.BOSS];
 const isElite=d=>d.r===RK.ELITE||d.r===RK.SUPER||d.r===RK.SPECIAL, isBoss=d=>d.r===RK.BOSS;
+// coins each enemy drops, per rank (before the wave, tier and coin bonus multipliers)
+const RANK_COIN={[RK.NORMAL]:2,[RK.VETERAN]:3,[RK.ELITE]:5,[RK.SUPER]:20,[RK.SPECIAL]:40,[RK.BOSS]:70};
 // spawn chance per rank pool: once the pool's first type arrives it has a freq chance per spawn, building up to fmax by wave full
 // (full is ÷ tier^CFG.fromPow like arrivals). The pool's chance is split evenly between its types that have arrived; Normal (Basic) takes what's left.
 // tier: the pool only spawns from this tier on (Elites from tier 3, Super Elites from tier 6, Special Elites from tier 9)
-// coins each enemy drops, per rank (before the wave, tier and coin bonus multipliers)
-const RANK_COIN={[RK.NORMAL]:2,[RK.VETERAN]:3,[RK.ELITE]:5,[RK.SUPER]:20,[RK.SPECIAL]:40,[RK.BOSS]:70};
 const POOLS={
  [RK.VETERAN]:{freq:.15, fmax:.45, full:300},
  [RK.ELITE]:{freq:.04, fmax:.32, full:2400, tier:3},
@@ -212,15 +217,14 @@ const CK=Object.fromEntries(CARDS.map(c=>[c.k,c])),MK=Object.fromEntries(MODS.ma
 // ================= Ultimate weapons =================
 // Bought and upgraded with chips (shared with Equipment). Every owned ultimate is active; each fires on its cooldown,
 // automatically or (per ultimate) when you tap its button.
-// Each has 4 upgrade tracks; strength tracks have ULT.levels levels (value grows with level/ULT.band), short tracks fewer (20 tiers for now;
-// raise ULT.levels to add bands for later tiers). Level l sits in band x = 1 + l/band:
-//   - a level costs ULT.cost(l) = c0 × x^1.5 chips, the same curve as chip income across tiers (drops grow tier^1.5),
-//     so the band for a tier costs about what farming that tier earns (~16 game-hours for all five ultimates' bands at wave ~1000);
+// Each has 4 upgrade tracks; strength tracks have ULT.levels levels (value grows with level/ULT.band), short tracks fewer
+// (raise ULT.levels to add bands for later tiers). Level l sits in band x = 1 + l/band:
+//   - a level costs ULT.cost(l) = c0 × x^1.5 × grow^l chips, the x^1.5 part following chip income across tiers (drops grow tier^1.5);
 //   - strength tracks (pow: damage, Force, Pull) have all ULT.levels levels and grow base × x^pow, keeping up with that tier's
 //     enemy health and weight;
 //   - capped stats (chance, slow, cooldowns, durations) have their own short track (lv) in natural steps from base to end
-//     (e.g. Max slow 30% → 95% in 5% steps). Level i is priced like the 100-level track at the same point in the tier bands,
-//     × √(100 / lv), so each level is a big step and the price climbs fast (ultCost in ults.js).
+//     (e.g. Max slow 30% → 95% in 5% steps). Level i costs every level of the full-length track it spans
+//     (ULT.levels / lv of them), so each level is a big step and the price climbs fast (ultCost in ults.js).
 // open tracks (Frost radius) have no cap: base + step per level forever, each level ×g the price of the one before
 //   (× (1 + level/band)^1.5 × the ultimate's price multiplier); lv is only how many levels count towards medals.
 // cost: each ultimate's price multiplier (unlock and every level). The more impactful ones cost more, so choosing what to save for matters.
@@ -245,7 +249,7 @@ const ULTS=[
   icon:'<path d="M12 2v20M4.9 7l14.2 10M4.9 17 19.1 7"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>',
   t:[{k:'slow',lv:26,n:'Max slow',base:.3,end:.95,f:v=>PC1(v)+` (${Math.ceil(v/ULT.frostPer-1e-9)} stacks)`},{k:'rate',lv:28,n:'Tick rate',base:.5,end:4,f:v=>(+v.toFixed(2))+' ticks/s'},
      {k:'radius',open:1,lv:184,n:'Radius',base:80,step:5,g:1.25,old:{lv:28,base:20,end:600},f:v=>fmt(v)+' m'},{k:'brittle',lv:36,n:'Brittle',base:.002,end:.04,f:v=>`+${(v*100).toFixed(3).replace(/0+$/,'')}% damage taken per stack`}],
-  sb:'enemies freeze solid for 5 s the first time they reach max slow', gb:'frozen enemies take double brittle damage', pb:'enemy shots and spikes have a 2% chance to melt for every 10 m of the field they crossl'},
+  sb:'enemies freeze solid for 5 s the first time they reach max slow', gb:'frozen enemies take double brittle damage', pb:'enemy shots and spikes have a 2% chance to melt for every 10 m of the field they cross'},
  {k:'shock',cost:0.75,n:'Shockwave',col:'gold',d:()=>`Every ${S1(uv('shock','cd'))}, a ring bursts out from the spire to ${PC1(uv('shock','radius'))} of your range. Each enemy it reaches is shoved ${fmt(uv('shock','force'))} m outward, divided by the enemy's weight (the crowd can stop it), and shaken for ${ULT.shaken} s: a shaken enemy takes damage × (${+uv('shock','dmg').toFixed(2)} × its weight) from everything, never less than ×1. Bosses count only ${PC1(ULT.bossWt)} of their weight.`,
   icon:'<circle cx="12" cy="12" r="2.5"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 3.5a12 12 0 0 1 0 17"/>',
   t:[{k:'force',n:'Force',base:40,pow:2,f:v=>fmt(v)+' m (÷ weight)'},{k:'dmg',lv:36,n:'Shake multiplier',base:.5,end:10,f:v=>`×${+v.toFixed(2)} × enemy weight damage taken`},

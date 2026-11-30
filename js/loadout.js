@@ -42,7 +42,7 @@ function modsHtml(){
     for(const m of MODS.filter(x=>x.s===sl.k)){const l=modLv(m.k),r=modRarity(l),mx=l>=MOD.max,cost=l?modCost(l):MOD.buy,eq=save.modEq[sl.k]===m.k&&l>0;
       const asc=l&&l%MOD.per===0&&!mx;
       h+=`<div class="row lrow${eq?' eq':''}"><div><b>${m.n}</b> ${l?`<span class="rar r${r}">${RARITY[r]}</span> <span class="v" style="display:inline">Lv ${l}/${MOD.max}</span>`:''}
-        <span class="v">${l?(mx?modMain(m,l):`${modMain(m,l)} → ${modMain(m,l+1).replace(/^\+/,'+')}`):modMain(m,1)+' at Lv 1'}</span>
+        <span class="v">${l?(mx?modMain(m,l):`${modMain(m,l)} → ${modMain(m,l+1)}`):modMain(m,1)+' at Lv 1'}</span>
         <span class="v sp">${m.sf(m.sp[r])}${!mx&&r<RARITY.length-1?` <span class="nx">(${RARITY[r+1]}: ${m.sf(m.sp[r+1])})</span>`:''}</span></div><div class="lbtns">
         ${mx?'<button class="buy" disabled>Max</button>':`<button class="buy alloy" data-mbuy="${m.k}" ${save.alloy>=cost?'':'disabled'}>${!l?'Buy ':asc?'Rank up ':'<span class="q">+1</span>'}${fmt(cost)}</button>`}
         ${l?`<button data-meq="${m.k}" class="${eq?'on':''}">${eq?'Equipped':'Equip'}</button>`:''}${l?respecBtn('mod:'+m.k,'Refund'):''}</div></div>`}}
@@ -52,7 +52,13 @@ function modsHtml(){
 let loSig='';
 function refreshLoadout(){if(ui.tab!=='Equipment'&&ui.tab!=='Ultimates'&&ui.tab!=='Modules')return;const P=$('panel');
   const sig=ui.tab+'|'+save.cardEq.join()+'|'+(ui.tab==='Ultimates'?JSON.stringify(save.ults)+JSON.stringify(save.set.ultMan)+Math.floor(save.chips):'')+'|'+[CARD.buy,...CARD.up].filter(c=>save.chips>=c).length+'|'+MODS.map(m=>{const l=modLv(m.k);return save.alloy>=(l?modCost(l):MOD.buy)?1:0}).join('');
-  if(sig===loSig)return;loSig=sig;const y=P.scrollTop;P.innerHTML=ui.tab==='Equipment'?cardsHtml():ui.tab==='Ultimates'?ultsHtml():modsHtml();P.scrollTop=y}
+  if(sig===loSig)return;loSig=sig;const y=P.scrollTop;
+  // a rebuild mustn't cancel a refund waiting for its second tap or drop keyboard focus: carry both over to the new buttons
+  const armed=[...P.querySelectorAll('[data-respec][data-arm]')].map(b=>b.dataset.respec),a=document.activeElement,
+    focus=a&&a.tagName==='BUTTON'&&P.contains(a)?Object.entries(a.dataset).filter(([k])=>k!=='arm').map(([k,v])=>`[data-${k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}="${CSS.escape(v)}"]`).join(''):'';
+  P.innerHTML=ui.tab==='Equipment'?cardsHtml():ui.tab==='Ultimates'?ultsHtml():modsHtml();P.scrollTop=y;
+  for(const k of armed){const b=P.querySelector(`[data-respec="${CSS.escape(k)}"]`);if(b)armRespec(b)}
+  if(focus){const b=P.querySelector(focus);if(b)b.focus({preventScroll:true})}}
 function loadoutChanged(){persist();if(run&&!run.over)recalc();loSig='';refreshLoadout()}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(d.cbuy){const k=d.cbuy,l=cardLv(k),c=l?CARD.up[l-1]:CARD.buy;if(l>=5||save.chips<c)return;save.chips-=c;save.stats.chipsSpent=(save.stats.chipsSpent||0)+c;save.cards[k]=l+1;
@@ -67,7 +73,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 // ---- respec: undo purchases for a full refund, so builds are free to try ----
 // key 'ws:<group>' (Workshop section), 'ult:<k>' (an ultimate's upgrades; it stays unlocked), 'card:<k>', 'mod:<k>'
 function respecValue(key){const [kind,k]=key.split(':');let v=0;
-  if(kind==='ws'){const d=1-labVal('disc');for(const s of ST)if(s.g===k)for(let i=0;i<(save.ws[s.k]||0);i++)v+=upCost(s,i,1)*d;return{cur:'coin',v}} // at today's discount, never more than was paid
+  if(kind==='ws')return{cur:'coin',v:wsValue(Object.fromEntries(ST.filter(s=>s.g===k).map(s=>[s.k,save.ws[s.k]||0])))}; // at today's prices and Lab discount, never more than was paid
   if(kind==='ult'){for(const t of UK[k].t)for(let i=0;i<ultLv(k,t.k);i++)v+=ultCost(t,i);return{cur:'chip',v}}
   if(kind==='card'){const l=cardLv(k);if(l)v=CARD.buy;for(let i=0;i<l-1;i++)v+=CARD.up[i];return{cur:'chip',v}}
   if(kind==='mod'){const l=modLv(k);if(l)v=MOD.buy;for(let i=1;i<l;i++)v+=modCost(i);return{cur:'alloy',v}}
@@ -78,23 +84,21 @@ function respec(key){const [kind,k]=key.split(':'),{cur,v}=respecValue(key);if(!
   else if(kind==='card'){delete save.cards[k];save.cardEq=save.cardEq.filter(x=>x!==k);save.chips+=v}
   else if(kind==='mod'){delete save.mods[k];const s=MK[k].s;if(save.modEq[s]===k)save.modEq[s]=null;save.alloy+=v}
   save.stats.respecs=(save.stats.respecs||0)+1;toast(`Refunded ${fmt(v)} ${cur==='coin'?'coins':cur==='chip'?'chips':'alloy'}`);
-  persist();if(run&&!run.over)recalc();loSig='';buildPanel();if(typeof buildUltBar==='function')buildUltBar()}
+  persist();if(run&&!run.over)recalc();loSig='';buildPanel();buildUltBar()}
 // ---- Workshop presets: switching refunds the live build at today's prices and buys the chosen one back at the same prices, so
-// it's free. If the coins somehow don't cover it (they always should: coins are only spent here), it buys the cheapest levels it can.
+// it's free. If the coins somehow don't cover it (they always should: coins are only spent here), nothing changes.
 const wsValue=ws=>{const d=1-labVal('disc');let v=0;for(const s of ST)for(let i=0;i<(ws[s.k]||0);i++)v+=upCost(s,i)*d;return v};
 function usePreset(j){const W=save.wsp;if(j===W.on||!W.p[j])return;
-  W.p[W.on].ws={...save.ws};let bank=save.coins+wsValue(save.ws);const want=W.p[j].ws||{},d=1-labVal('disc');
-  const need=wsValue(want),got={};
-  if(need<=bank*(1+1e-9)){for(const s of ST)if(want[s.k])got[s.k]=want[s.k];bank=Math.max(0,bank-need)}
-  else{for(;;){let best=null,bc=Infinity;for(const s of ST){const l=got[s.k]||0;if(l<(want[s.k]||0)){const c=upCost(s,l)*d;if(c<bc){bc=c;best=s}}}
-    if(!best||bc>bank)break;bank-=bc;got[best.k]=(got[best.k]||0)+1}
-    toast('Not enough coins for all of '+W.p[j].n+': bought what it could')}
-  save.ws=got;save.coins=bank;W.p[j].ws={};W.on=j;
+  const bank=save.coins+wsValue(save.ws),want=W.p[j].ws||{},need=wsValue(want);
+  if(need>bank*(1+1e-9)){toast('Not enough coins to switch to '+W.p[j].n);return} // keeps both builds as they are
+  W.p[W.on].ws={...save.ws};const got={};for(const s of ST)if(want[s.k])got[s.k]=want[s.k];
+  save.ws=got;save.coins=Math.max(0,bank-need);W.p[j].ws={};W.on=j;
   persist();if(run&&!run.over)recalc();buildPanel()}
 function renamePreset(){const W=save.wsp,p=W.p[W.on],n=prompt('Name this build',p.n);if(n==null)return;
   const t=n.trim().slice(0,20);if(t){p.n=t;persist();buildPanel()}}
 // the refund button: tap once to see the amount, again to confirm
-const respecBtn=(key,label)=>{const {cur,v}=respecValue(key);return v?`<button class="respec" data-respec="${key}" title="Undo every purchase here for a full refund">${label} <span class="${cur}">+${fmt(v)}</span></button>`:''};
+const armRespec=b=>{b.dataset.arm=1;b.classList.add('arm');b.firstChild.textContent='Tap again to refund '};
+const respecBtn=(key,label)=>{const {cur,v}=respecValue(key);return v?`<button class="respec" data-respec="${key}" title="${cur==='coin'?'Undo every purchase here: levels are refunded at today\'s prices, with your current Lab discount':'Undo every purchase here for a full refund'}">${label} <span class="${cur}">+${fmt(v)}</span></button>`:''};
 if(save.refund){toast(`Refunded ${fmt(save.refund)} chips for removed upgrades`);delete save.refund;persist()}
 if(save.coinRefund){toast(`Refunded ${fmt(save.coinRefund)} coins for removed Workshop upgrades`);delete save.coinRefund;persist()}
 if(save.alloyRefund){toast(`Refunded ${fmt(save.alloyRefund)} alloy for the removed Vault module`);delete save.alloyRefund;persist()}

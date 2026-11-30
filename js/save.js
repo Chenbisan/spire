@@ -2,8 +2,8 @@
 // ================= save =================
 const KEY='spire-save-v1';
 // lifetime counters for the Stats sheet; old saves get zeros and 'since' = the day they first load this version
-const freshStats=()=>({since:Date.now(),time:0,coins:0,offCoins:0,cash:0,shards:0,dmg:0,thorn:0,taken:0,shots:0,crits:0,blocked:0,
-  elite:0,boss:0,chips:0,alloy:0,multi:0,bounces:0,absorbed:0,offShards:0,offChips:0,ultUses:0,supers:0,kbs:0,defies:0,stolen:0,freeUps:0,waves:0,ups:0,wsUps:0,wsCoins:0,lab:0,labShards:0,tiers:{}});
+const freshStats=()=>({since:Date.now(),time:0,coins:0,offCoins:0,shards:0,dmg:0,thorn:0,taken:0,shots:0,crits:0,blocked:0,
+  elite:0,boss:0,chips:0,alloy:0,multi:0,bounces:0,absorbed:0,offShards:0,offChips:0,ultUses:0,supers:0,kbs:0,defies:0,stolen:0,winds:0,respecs:0,chipsSpent:0,alloySpent:0,waves:0,wsUps:0,wsCoins:0,lab:0,labShards:0,tiers:{}});
 const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:(P=>P.concat(TYPES.filter(t=>!P.includes(t))))(['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic']),perf:false,speed:1,auto:true,autoDelay:5}});
 let save=fresh();
 // items removed from the game are refunded in chips (save.refund is shown once by the Equipment code)
@@ -47,8 +47,8 @@ function offline(){
   const now=Date.now(),last=save.lastSeen;persist();
   if(!last||!(save.bestCph||save.bestSph||save.bestChph))return;
   const away=(now-last)/1000;if(away<CFG.offlineMinAway)return;
-  const counted=away,earned=offlineRate()*counted/3600;
-  const sh=offlineShardRate()*counted/3600,ch=offlineChipRate()*counted/3600;
+  const earned=offlineRate()*away/3600;
+  const sh=offlineShardRate()*away/3600,ch=offlineChipRate()*away/3600;
   save.coins+=earned;save.stats.offCoins+=earned;save.shards+=sh;save.stats.offShards+=sh;save.stats.shards+=sh;save.chips+=ch;save.stats.offChips=(save.stats.offChips||0)+ch;save.stats.chips+=ch;persist();
   $('wbTxt').textContent=`You were away for ${awayText(away)}.`;
   $('wbCoins').textContent=fmt(earned);$('wbRate').textContent=fmt(offlineRate())+'/h';

@@ -32,7 +32,7 @@ function hud(){
   if(run){TX('hpTxt',`${fmt(Math.max(0,run.hp))} / ${fmt(run.s.health)}`+(run.invT>0?` · ✦ ${Math.ceil(run.invT)}s`:''))}
   else{TX('hpTxt','–')}
   if(run&&run.barMax>0)TX('barTxt',run.barT>0?`◈ ${mmss(run.barT)}`:`◈ ${fmt(run.bar)}`);
-  const pf=$('perf');pf.hidden=!save.set.perf;$('perfBtn').classList.toggle('on',save.set.perf);
+  const pf=$('perf');pf.hidden=!save.set.perf;$('perfBtn').classList.toggle('on',save.set.perf);$('perfBtn').setAttribute('aria-pressed',save.set.perf);
   if(save.set.perf)pf.textContent=`${fps} fps  ·  sim ${simMs.toFixed(2)} ms/frame${simCapped?'  ·  busy: running below set speed':''}\n${enemies.length} enemies  ·  ${tracers.length} tracers  ·  ${ebs.length} spikes`;
   refreshPanel();refreshUltBar();refreshHackBar();if(typeof updRunNote==='function')updRunNote();
 }
@@ -140,7 +140,7 @@ function refreshPanel(){
 }
 $('panel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.respec){if(b.dataset.arm)return respec(b.dataset.respec);b.dataset.arm=1;b.classList.add('arm');b.firstChild.textContent='Tap again to refund ';return}
+  if(b.dataset.respec){if(b.dataset.arm)return respec(b.dataset.respec);armRespec(b);return}
   if(b.dataset.preset!=null)return usePreset(+b.dataset.preset);
   if(b.dataset.act==='renamePreset')return renamePreset();
   if(b.dataset.sub){save.set.sub=Object.assign({},save.set.sub,{[ui.tab]:b.dataset.sub});persist();return buildPanel()}
@@ -177,12 +177,15 @@ function optChange(e){if(e.target.id==='optDn')save.set.dmgNums=e.target.checked
   if(e.target.id==='optAuto'){save.set.auto=e.target.checked;if(!save.set.auto&&autoTimer){stopAuto();if(run&&run.over)showOv('over')}}
   if(e.target.id==='optDelay')save.set.autoDelay=+e.target.value;
   persist()}
-$('panel').addEventListener('change',optChange);
 // ---- modals: settings (gear) and help (?) ----
 const modal=$('modal'),mBody=$('mBody');let modalKind=null;
-function openModal(kind){modalKind=kind;$('mTitle').textContent={help:'How to play',settings:'Settings',enemies:'Enemies this wave',history:'Records',target:'Target priority'}[kind];
+let modalFrom=null; // the control that opened the modal gets focus back when it closes
+function openModal(kind){if(modal.hidden)modalFrom=document.activeElement;modalKind=kind;$('mTitle').textContent={help:'How to play',settings:'Settings',enemies:'Enemies this wave',history:'Records',target:'Target priority'}[kind];
   modal.querySelector('.card').classList.toggle('fixh',kind==='enemies'||kind==='help');mBody.innerHTML=kind==='help'?helpView():kind==='enemies'?enemyHtml():kind==='history'?historyHtml():kind==='target'?targetHtml():settingsHtml();modal.hidden=false;mBody.scrollTop=0;$('mClose').focus()}
-function closeModal(){modal.hidden=true;modalKind=null}
+function closeModal(){modal.hidden=true;modalKind=null;const f=modalFrom;modalFrom=null;if(f&&f.isConnected&&f.focus)f.focus()}
+// keep Tab inside the open modal
+modal.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const F=[...modal.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!F.length)return;
+  const i=F.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();F[F.length-1].focus()}else if(!e.shiftKey&&i===F.length-1){e.preventDefault();F[0].focus()}});
 function refreshHistory(){if(modalKind==='history')mBody.innerHTML=historyHtml()}
 function statsHtml(){const S=save.stats,H=save.hist.slice(0,10),recent=H.length?H.reduce((a,h)=>a+h.cph,0)/H.length:0,day=new Date(S.since);
   const L=(n,v,c='')=>`<div class="srow"><span>${n}</span><b class="${c}">${v}</b></div>`;
@@ -331,13 +334,13 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
       <tr><td><b class="coin">Coins</b></td><td>Kills</td><td>Workshop (permanent)</td></tr>
       <tr><td><b class="shard">Shards</b></td><td>End of a run on tier 2+ (per kill)</td><td>Lab</td></tr>
       <tr><td><b class="chip">Chips</b></td><td>Bosses and milestones</td><td>Ultimates and Equipment</td></tr>
-      <tr><td><b class="alloy">Alloy</b></td><td>Elites</td><td>Modules (under maintenance: saved for later)</td></tr></tbody></table>`)+
+      <tr><td><b class="alloy">Alloy</b></td><td>Elites</td><td>Modules${MOD.off?' (under maintenance: saved for later)':''}</td></tr></tbody></table>`)+
     sec('Offline earnings',ul([`Only for time the game is <b>closed</b>. While it's open, even in a background tab, the run itself keeps going instead.`,
       `Pays your best coins per game-hour (from a run of at least ${CFG.offlineMinRun/60} game-minutes) at your fastest speed (${Math.max(...speeds())}× now), at ${Math.round(CFG.offlineEff*100)}% efficiency.`,
       `Shards and boss chips are paid the same way, from your best rates.`,`No limit: every hour away counts. The Workshop tab shows your current rates.`]));
   if(k==='gear')return sec('Equipment',ul([`Bought with <b class="chip">chips</b>, equipped in a slot, and levelled up to 5 stars. Swap any time, even mid-run.`,`You start with ${CARD.slots0} slots. <b>Equipment slots</b> research in the Lab (Systems) adds one per level, up to ${CARD.slots0+LK.slots.max}; each costs about 3× the last.`,
       ...CARDS.map(c=>`<b>${c.n}</b>: ${c.f(c.v[0])} at 1 star.`)]))+
-    sec('Modules',`<p>Under maintenance: they give no bonuses for now. Alloy you collect is kept for when they return.</p>`);
+    sec('Modules',MOD.off?`<p>Under maintenance: they give no bonuses for now. Alloy you collect is kept for when they return.</p>`:`<p>One module per slot (${MOD_SLOTS.map(s=>s.n).join(', ')}), bought and levelled with alloy up to level ${MOD.max}. Every ${MOD.per} levels a module ranks up, boosting its special effect.</p>`);
   if(k==='enemies'){const minE=+(Math.min(...TYPES.filter(t=>isElite(ET[t])).map(t=>ET[t].coin))/ET.basic.coin).toFixed(2);
     return sec('How they work',ul([`An enemy's fill shows its health: solid at full, just an outline when nearly dead.`,
       `Each type first shows up at a later wave than the last, and sooner on higher tiers.`,`Crowds push each other apart; heavier enemies win.`,
@@ -366,7 +369,7 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
     sec('The Ultimates',`<div class="mobs">${ULTS.map(u=>`<div class="mob"><span class="uico">${ultIcon(u)}</span><div><b>${u.n}</b><p>${ultDesc(u)}</p>
       <ul class="medals"><li><b>Silver:</b> ${u.sb}</li><li><b>Gold:</b> ${u.gb}</li><li><b>Platinum:</b> ${u.pb}</li></ul></div></div>`).join('')}</div>`)}
   return''}
-function buildSpeeds(){$('speeds').innerHTML=speeds().map(s=>`<button data-sp="${s}" class="${save.set.speed===s?'on':''}">${s}×</button>`).join('')}
+function buildSpeeds(){$('speeds').innerHTML=speeds().map(s=>`<button data-sp="${s}" class="${save.set.speed===s?'on':''}" aria-pressed="${save.set.speed===s}">${s}×</button>`).join('')}
 $('speeds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save.set.speed=+b.dataset.sp;persist();buildSpeeds()}});
 // another tab took the save: stop this one (its run can't be saved) and cover the page until it's reloaded or closed
 function tabLost(){if(tabStale)return;tabStale=true;stopAuto();run=null;enemies.length=ebs.length=0;
@@ -379,7 +382,8 @@ function replaceSave(s){stopAuto();setPause(false);run=null;enemies.length=ebs.l
   ovTier=Math.min(ovTier,save.tierMax);showOv('start');buildPanel();buildSpeeds();buildUltBar()}
 const setPause=v=>{paused=v;$('pause').textContent=v?'Resume':'Pause';$('pause').classList.toggle('on',v);if(run&&!run.over)showOv(v?'paused':null)};
 $('pause').addEventListener('click',()=>setPause(!paused));
-$('perfBtn').addEventListener('click',()=>{save.set.perf=!save.set.perf;persist()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)return closeModal();if(e.target.matches('input,textarea'))return;
+$('perfBtn').addEventListener('click',()=>{save.set.perf=!save.set.perf;persist();$('perfBtn').setAttribute('aria-pressed',save.set.perf)});
+$('perfBtn').setAttribute('aria-pressed',save.set.perf);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)return closeModal();if(e.target.matches?.('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Space'){e.preventDefault();if(run&&!run.over)setPause(!paused)}
   const n=+e.key,sp=speeds();if(n>=1&&n<=sp.length){save.set.speed=sp[n-1];persist();buildSpeeds()}});

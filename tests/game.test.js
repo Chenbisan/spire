@@ -107,3 +107,10 @@ test('a tab that lost the save stops writing it (issue #8)', () => {
   assert.equal(JSON.parse(store[KEY]).coins, 1);
   assert.equal(G.tabStale, true);
 });
+
+test('fmt rounds into the next suffix instead of showing 1000K', () => {
+  const { G } = load();
+  const cases = { 5: '5', 9.96: '10', 999: '999', 1000: '1.00K', 1234: '1.23K', 9996: '10.0K', 99960: '100K',
+    999600: '1.00M', 1e6: '1.00M', 12345678: '12.3M', 999.6e9: '1.00T' };
+  for (const [n, want] of Object.entries(cases)) assert.equal(G.fmt(+n), want, `fmt(${n})`);
+});

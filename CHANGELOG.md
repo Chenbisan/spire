@@ -1,5 +1,13 @@
 # What's new in Spire
 
+## 1.79.3 — 2026-11-30
+- **Big numbers round cleanly:** 999,600 now shows as 1.00M (not 1000K) and 9,996 as 10.0K.
+- **Workshop builds:** switching to a build you can't fully afford now leaves both builds unchanged, so no levels are ever dropped (this shouldn't happen in normal play).
+- **Refund buttons:** a refund waiting for its second tap is no longer cancelled when a boss drops chips, and keyboard focus stays put. The Workshop refund's tooltip now says levels come back at today's prices, with your current Lab discount.
+- **Multishot** no longer hits the same enemy twice in one volley when its main target dies mid-volley.
+- **Accessibility:** Ultimate fire buttons are named after their Ultimate; Settings, Help and other windows keep keyboard focus inside and return it when closed; speed, FPS and Auto/Manual buttons report whether they're on; number-key speed shortcuts ignore Ctrl, Cmd and Alt and don't fire while a dropdown is focused.
+- Fixed a typo in Frost Field's Platinum description, and Help's Modules text now follows whether Modules are switched on.
+
 ## 1.79.2 — 2026-11-30
 - **Effects look the same at every speed:** death particles, damage numbers, the Healer pulse and boss spin now run on real time, so they no longer flicker past in a frame at 8–24×.
 - **One tab at a time:** opening Spire in a second tab stops the older tab from saving, so it can't overwrite your newer progress. The older tab shows a notice with a **Play here** button that reloads it with your latest save.
