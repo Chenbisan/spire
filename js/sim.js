@@ -54,7 +54,8 @@ function newRun(tier){if(tabStale)return; // a tab that lost the save can't star
   stopAuto();sepBuilt=false;
   for(const e of enemies)ePool.push(e);for(const b of ebs)ebPool.push(b);
   enemies.length=ebs.length=dnums.length=parts.length=tracers.length=0;for(const t of TYPES)typeN[t]=0;aliveN=0;
-  run={tier,wave:1,waveT:0,spawnT:0,spawned:0,taken:{},killer:null,fireT:0,kills:0,coins:0,shards:0,chips:0,alloy:0,time:0,over:false,tm:CFG.tier(tier)};
+  run={tier,wave:1,waveT:0,spawnT:0,spawned:0,taken:{},killer:null,fireT:0,kills:0,coins:0,shards:0,chips:0,alloy:0,time:0,over:false,tm:CFG.tier(tier),
+    best0:save.best[tier]||0}; // the tier's best before this run (update() raises save.best as waves start)
   run.barT=0;recalc();run.hp=run.s.health;run.bar=run.barMax;ultInit();
   setPause(false);showOv(null);buildPanel();
 }
@@ -170,8 +171,8 @@ function gameOver(quit,won){
   R.sph=R.time>0?R.shards/R.time*3600:0;R.newBestS=R.time>=CFG.offlineMinRun&&R.sph>save.bestSph;if(R.newBestS)save.bestSph=R.sph;
   // boss chips per game-hour (milestone chips don't count): the best one is paid offline too
   R.chph=R.time>0?R.chips/R.time*3600:0;R.newBestC=R.time>=CFG.offlineMinRun&&R.chph>(save.bestChph||0);if(R.newBestC)save.bestChph=R.chph;
-  const prevBest=save.best[R.tier]||0;R.newBestWave=R.wave>prevBest;
-  if(prevBest<R.wave)save.best[R.tier]=R.wave;
+  R.newBestWave=R.wave>R.best0;
+  if((save.best[R.tier]||0)<R.wave)save.best[R.tier]=R.wave;
   {const T=save.stats.tiers[R.tier]||(save.stats.tiers[R.tier]={runs:0,coins:0,cph:0});T.runs++;T.coins+=R.coins;if(R.time>=CFG.offlineMinRun)T.cph=Math.max(T.cph,R.cph)}
   save.hist.unshift({at:Date.now(),t:R.tier,w:R.wave,df:R.defies||0,c:R.coins,s:R.shards,ch:R.chips,al:R.alloy,cph:R.cph,time:R.time,k:R.kills,quit:!!quit,won:!!won,best:R.newBestWave,d:runSnapshot(R)});
   save.hist.length=Math.min(save.hist.length,CFG.histMax);

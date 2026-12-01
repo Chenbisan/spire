@@ -138,3 +138,81 @@ test('losing the tab in the middle of gameOver stops the run without crashing (i
   assert.ok(G.run.over);
   const r = G.run; G.newRun(1); assert.equal(G.run, r, 'a stale tab cannot start a new run');
 });
+
+const close = (a, b, msg) => assert.ok(Math.abs(a - b) <= Math.max(1e-9, Math.abs(b) * 1e-6), `${msg}: ${a} vs ${b}`);
+
+test('1.79 refunds pay coins, alloy and shards once at load (issue #34)', () => {
+  const old = { v: 1, ultV: 9, coins: 1000, alloy: 5, shards: 7, ws: { cashBonus: 3, damage: 2 }, mods: { vault: 3 }, modEq: { a: 'vault' },
+    lab: { offSpd: 2, auto: 1 }, set: { tab: 'Upgrades', ab: { attack: true } } };
+  const { G, store } = load({ [KEY]: JSON.stringify(old) });
+  const s = G.save, d = 1 - G.LK.disc.val(0), [c0, g] = G.WS_GONE.cashBonus;
+  const coins = (c0 + c0 * g + c0 * g * g) * d;
+  const alloy = G.MOD.buy + G.MOD.cost(1) + G.MOD.cost(2);
+  const [s0, sg] = G.LAB_GONE.offSpd, shards = s0 + s0 * sg + G.LAB_GONE.auto[0];
+  close(s.coins, 1000 + coins, 'coins'); close(s.alloy, 5 + alloy, 'alloy'); close(s.shards, 7 + shards, 'shards');
+  assert.ok(!('cashBonus' in s.ws) && s.ws.damage === 2 && !s.mods.vault && s.modEq.a === null && !('offSpd' in s.lab) && !('auto' in s.lab));
+  assert.equal(s.set.tab, 'Workshop'); assert.ok(!('ab' in s.set));
+  // the refund toasts ran at load and cleared their notes, so the saved copy loads again without paying twice
+  G.persist();
+  const { G: G2 } = load({ [KEY]: store[KEY] });
+  close(G2.save.coins, s.coins, 'coins after reload'); close(G2.save.alloy, s.alloy, 'alloy after reload'); close(G2.save.shards, s.shards, 'shards after reload');
+});
+
+test('Ultimate migrations refund removed tracks once (issue #35)', () => {
+  // ultV 1: a track that no longer exists is refunded at 10×1.6^level chips
+  const { G, store } = load({ [KEY]: JSON.stringify({ v: 1, ultV: 1, chips: 0, ults: { chain: { gone: 3 } } }) });
+  assert.equal(G.save.chips, 10 + 16 + 26);
+  assert.ok(!('gone' in G.save.ults.chain)); assert.equal(G.save.ultV, 9);
+  const { G: G2 } = load({ [KEY]: store[KEY] });
+  assert.equal(G2.save.chips, 52, 'no second refund');
+  // ultV 6: Shockwave Stun (removed in 1.39) is refunded at its old price
+  const { G: G3 } = load({ [KEY]: JSON.stringify({ v: 1, ultV: 6, chips: 0, ults: { shock: { stun: 3 } } }) });
+  let want = 0; for (let i = 0; i < 3; i++) want += Math.ceil(200 * (1 + Math.floor(i * 100 / 12) / 5) ** 1.5 * Math.sqrt(100 / 12) * G3.UK.shock.cost);
+  assert.equal(G3.save.chips, want); assert.ok(!('stun' in G3.save.ults.shock)); assert.equal(G3.save.ultV, 9);
+});
+
+test('offline earnings pay each currency for the time away, and nothing for short breaks (issue #36)', () => {
+  const { G } = load();
+  const s = G.save;
+  Object.assign(s, { bestCph: 3600, bestSph: 360, bestChph: 36, coins: 0, shards: 0, chips: 0 });
+  const mult = Math.max(...G.speeds()) * G.CFG.offlineEff;
+  close(G.offlineRate(), 3600 * mult, 'coin rate'); close(G.offlineShardRate(), 360 * mult, 'shard rate'); close(G.offlineChipRate(), 36 * mult, 'chip rate');
+  s.lastSeen = Date.now() - 2 * 3600e3; // two hours away
+  G.offline();
+  close(s.coins, 2 * 3600 * mult, 'coins'); close(s.shards, 2 * 360 * mult, 'shards'); close(s.chips, 2 * 36 * mult, 'chips');
+  close(s.stats.offCoins, s.coins, 'offCoins'); close(s.stats.offShards, s.shards, 'offShards'); close(s.stats.offChips, s.chips, 'offChips');
+  const c = s.coins;
+  s.lastSeen = Date.now() - (G.CFG.offlineMinAway - 5) * 1e3; // under the minimum
+  G.offline();
+  assert.equal(s.coins, c);
+});
+
+test('ending a run pays its rewards into the save, stats, records and history (issue #37)', () => {
+  const { G } = load();
+  const s = G.save; s.tierMax = 2;
+  s.ws = { damage: 20, health: 20, regen: 20, aspd: 20 }; // enough to survive tier 2 for the whole 150 s (a fresh spire dies before a kill)
+  const c0 = s.coins, sh0 = s.shards, st0 = { coins: s.stats.coins, shards: s.stats.shards }, h0 = s.hist.length;
+  G.newRun(2);
+  for (let i = 0; i < 60 * 150 && !G.run.over; i++) G.update(G.CFG.step);
+  const R = G.run;
+  if (!R.over) G.gameOver(true);
+  assert.ok(R.kills > 0 && R.coins > 0 && R.shards > 0, 'the run earned something');
+  close(R.shards, G.runShards(R), 'shards formula');
+  close(s.shards - sh0, R.shards, 'shards to the save'); close(s.stats.shards - st0.shards, R.shards, 'shards to stats');
+  close(s.coins - c0, R.coins + (R.msCoins || 0), 'coins to the save'); close(s.stats.coins - st0.coins, R.coins + (R.msCoins || 0), 'coins to stats');
+  assert.equal(s.best[2], R.wave); assert.equal(s.stats.tiers[2].runs, 1); close(s.stats.tiers[2].coins, R.coins, 'tier coins');
+  assert.equal(s.hist.length, h0 + 1);
+  const h = s.hist[0]; assert.equal(h.t, 2); assert.equal(h.w, R.wave); assert.equal(h.c, R.coins); assert.equal(h.s, R.shards); assert.equal(h.k, R.kills);
+  if (R.time >= G.CFG.offlineMinRun) close(s.bestCph, R.cph, 'best coins/hour');
+});
+
+test("run history tags a run that beat the tier's best wave, and only that run (issue #38)", () => {
+  const { G } = load();
+  const s = G.save; s.tierMax = 2; s.ws = { damage: 20, health: 20, regen: 20, aspd: 20 };
+  const play = () => { G.newRun(2); for (let i = 0; i < 60 * 40; i++) G.update(G.CFG.step); G.gameOver(true); return G.run };
+  const first = play();
+  assert.ok(first.wave > 1); assert.equal(s.hist[0].best, true, 'first run on the tier is a new best');
+  s.best[2] = first.wave + 100; // pretend an earlier run went further
+  play();
+  assert.equal(s.hist[0].best, false, 'a shorter run is not tagged');
+});

@@ -100,7 +100,7 @@ All balance numbers are in `js/config.js`:
 | `js/update.js` | "New version available" banner and refresh |
 | `js/ui.js` | HUD, overlays, upgrade panel, Settings and Help windows, controls, auto-restart |
 | `js/main.js` | Main loop and boot (loaded last) |
-| `tests/` | Headless tests for saves, migrations, Workshop builds and refunds (`node --test`, Node 18+, no dependencies) |
+| `tests/` | Headless tests for saves, migrations and their refunds, Workshop builds, offline earnings and end-of-run payouts (`node --test`, Node 18+, no dependencies) |
 
 These are classic `<script>` files, not ES modules, so the game keeps working from `file://` (browsers block module imports there). They share one global scope and load in the order listed in `index.html`. Code that runs at load time may only use things from files above it; anything inside a function can use any file.
 

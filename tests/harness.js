@@ -54,7 +54,8 @@ function load(store = {}) {
   // top-level const/let bindings aren't properties of the global object, so expose the ones tests need
   src += `\n;globalThis.G={get run(){return run},set run(v){run=v},get save(){return save},set save(v){save=v},get tabStale(){return tabStale},
     enemies,CFG,ST,SK,ET,UK,TAB_KEY,TAB_ID,fresh,freshStats,migrate,fromSaved,migrateUlts,persist,replaceSave,newRun,gameOver,update,spawn,
-    upCost,fmt,wsValue,usePreset,respec,respecValue,runDetailHtml,histRow,esc};`;
+    upCost,fmt,wsValue,usePreset,respec,respecValue,runDetailHtml,histRow,esc,LK,MOD,WS_GONE,LAB_GONE,offline,offlineRate,
+    offlineShardRate,offlineChipRate,speeds,runShards};`;
   vm.runInContext(src, ctx, { filename: 'spire.js' });
   return { G: ctx.G, store };
 }

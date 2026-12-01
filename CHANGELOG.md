@@ -1,5 +1,9 @@
 # What's new in Spire
 
+## 1.79.6 — 2026-12-01
+- **Battle history:** runs that beat the tier's best wave are tagged "best wave" again. The tag never showed before, because the record was already updated by the time the run ended. Older runs stay untagged.
+- **More tests:** removed-upgrade refunds, Ultimate conversions, offline earnings and end-of-run payouts are now checked automatically, including that a refund is never paid twice.
+
 ## 1.79.5 — 2026-12-01
 - **Shorter shot lines:** the streak each shot leaves is a quarter of its old length, so the arena is less cluttered and you can see which enemy each shot hit.
 
