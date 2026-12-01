@@ -1,5 +1,8 @@
 # What's new in Spire
 
+## 1.79.5 — 2026-12-01
+- **Shorter shot lines:** the streak each shot leaves is a quarter of its old length, so the arena is less cluttered and you can see which enemy each shot hit.
+
 ## 1.79.4 — 2026-11-30
 - **Safer imports:** every number in a save is checked when it loads, so a tampered backup code can't put page code into the tier list, Records or Ultimates, and can't crash the game with impossible values. Normal saves load exactly as before.
 - **Second tabs:** a tab that loses the save in the middle of finishing a run now stops cleanly. Before, it could freeze and quietly start a new run behind the notice. The notice also blocks the keyboard now, and a new tab claims the save before reading it, so it gets the old tab's last save.

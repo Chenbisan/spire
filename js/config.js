@@ -1,6 +1,6 @@
 // Spire — balance and content tables. Tweak numbers here.
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION='1.79.4';
+const APP_VERSION='1.79.5';
 const CHANGELOG_URL='https://github.com/chenbisan/spire/blob/main/CHANGELOG.md';
 // ================= CONFIG: tweak everything here =================
 const CFG={
@@ -53,7 +53,7 @@ const CFG={
   // shot tracers: real seconds a tracer lingers and how many show at once; at least shotPx screen px wide and at most streakPx screen px
   // (or streakMax m, if longer) long, ending at the target. enemyPx: when the view zooms far out, enemies are drawn bigger so a Fast
   // (the smallest) is still this many screen px across its radius (sizes stay in proportion; hitboxes don't change); towerPx: the same for the spire
-  tracerLife:.12, maxTracers:300, streakMax:90, shotPx:2.5, streakPx:110, enemyPx:4, towerPx:7,
+  tracerLife:.12, maxTracers:300, streakMax:22.5, shotPx:2.5, streakPx:27.5, enemyPx:4, towerPx:7,
   // enemies keep (sum of sizes × sepGap) apart; sepPush = how hard they shove per step; restSteps: a fully blocked enemy waits this many steps before
   // checking for room again; walkMin: slow movers step once they've built up this many metres; sepChecks: safety cap on neighbours checked per enemy
   // per step; simBudget: max ms of simulation per frame
