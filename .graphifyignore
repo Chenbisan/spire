@@ -1,0 +1,17 @@
+# Keep the code graph to source code only.
+# Player data: exported saves must never be indexed.
+_usersave.json
+*.save
+*.save.json
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
+.claude/
+# Build, tool and log output
+graphify-out/
+node_modules/
+dist/
+build/
+*.log

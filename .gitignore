@@ -1,0 +1,4 @@
+# Graphify code graph (local, rebuilt with `graphify update .`)
+graphify-out/
+# local agent notes written by `graphify claude install`
+CLAUDE.md
