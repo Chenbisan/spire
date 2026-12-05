@@ -216,3 +216,13 @@ test("run history tags a run that beat the tier's best wave, and only that run (
   play();
   assert.equal(s.hist[0].best, false, 'a shorter run is not tagged');
 });
+
+test('converting an old Frost radius keeps the radius and pays no chips (issue #39)', () => {
+  // a pre-1.70 save: radius 14 of the old 14-level track, doubled to 28 by the 1.70 step, then converted by the 1.76 step
+  const { G } = load({ [KEY]: JSON.stringify({ v: 1, ultV: 7, chips: 1000, ults: { frost: { radius: 14 } } }) });
+  assert.equal(G.save.chips, 1000);
+  assert.equal(G.save.refund, undefined);
+  const t = G.UK.frost.t.find(x => x.k === 'radius');
+  assert.equal(t.base + t.step * G.save.ults.frost.radius, t.old.end, 'the full old radius (600 m) is kept');
+  assert.equal(G.save.ultV, 9);
+});

@@ -1,5 +1,8 @@
 # What's new in Spire
 
+## 1.79.7 — 2026-12-05
+- **Old saves no longer get a giant chip refund:** loading or importing a save from before 1.76 converted Frost Field's radius and then refunded its old levels at today's prices, which could pay about a quadrillion chips (enough to max most Ultimates). The radius is still converted in full; it just no longer pays chips. Saves that already loaded are unchanged.
+
 ## 1.79.6 — 2026-12-01
 - **Battle history:** runs that beat the tier's best wave are tagged "best wave" again. The tag never showed before, because the record was already updated by the time the run ended. Older runs stay untagged.
 - **More tests:** removed-upgrade refunds, Ultimate conversions, offline earnings and end-of-run payouts are now checked automatically, including that a refund is never paid twice.

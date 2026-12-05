@@ -1,6 +1,6 @@
 # Keep the code graph to source code only.
 # Player data: exported saves must never be indexed.
-_usersave.json
+_usersave*.json
 *.save
 *.save.json
 # Secrets and local config

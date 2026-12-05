@@ -60,11 +60,12 @@ if(save.ultV<6){for(const k in save.ults){const u=UK[k];if(!u)continue;for(const
 if(save.ultV<7){const sh=save.ults.shock;if(sh&&sh.stun){const old={lv:12,cm:UK.shock.cost};let back=0;for(let i=0;i<Math.min(12,sh.stun);i++)back+=Math.ceil(200*(1+Math.floor(i*100/12)/5)**1.5*Math.sqrt(100/12)*old.cm);delete sh.stun;if(back){save.chips+=back;save.refund=(save.refund||0)+back}}save.ultV=7;persist()}
 // 1.70: every track has twice the levels (strength 100 → 200, short tracks doubled) at the same values; double owned levels
 if(save.ultV<8){for(const k in save.ults){const u=UK[k];if(!u)continue;for(const t0 of u.t){const t=T0(t0);const l=save.ults[k][t.k];if(l)save.ults[k][t.k]=Math.min(t.lv,l*2)}}save.ultV=8;persist()}
-// 1.76: Frost radius has no cap (80 m + 5 m a level). Keep each save's radius (rounded up to the next level) and refund
-// what the old levels cost beyond the new price of that radius
+// 1.76: Frost radius has no cap (80 m + 5 m a level). Keep each save's radius (rounded up to the next level),
+// with no refund: what the old levels cost isn't in the save (older saves bought them at earlier, cheaper prices, and the 1.70
+// step above doubled them for free), and pricing them at today's cost refunded ~10^15 chips (issue #39). The new open track is
+// far cheaper, so the converted radius is already a gain
 if(save.ultV<9){const f=save.ults.frost,t=UK.frost.t.find(x=>x.k==='radius'),o=t.old;if(f&&f.radius){const L=Math.min(o.lv,f.radius),r=o.base+(o.end-o.base)*L/o.lv;
-  let paid=0;for(let i=0;i<L;i++)paid+=ultCost(Object.assign({},t,o,{open:0}),i);const nl=Math.max(0,Math.ceil((r-t.base)/t.step-1e-9));let now=0;for(let i=0;i<nl;i++)now+=ultCost(t,i);
-  f.radius=nl;const back=Math.floor(paid-now);if(back>0){save.chips+=back;save.refund=(save.refund||0)+back}}save.ultV=9;persist()}}
+  f.radius=Math.max(0,Math.ceil((r-t.base)/t.step-1e-9))}save.ultV=9;persist()}}
 migrateUlts();showRefunds(); // the conversions above can pay refunds too
 const ultFx=[]; // render-only effects (real time)
 function ultInit(){run.ult={};run.frostR=0;run.frostCap=0;for(const u of ULTS)run.ult[u.k]={cd:u.passive?0:uv(u.k,'cd')*.5,act:0,x:0,y:0,ang:0,after:0,tick:0}}
