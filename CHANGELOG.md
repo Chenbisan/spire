@@ -1,5 +1,8 @@
 # What's new in Spire
 
+## 1.79.8 — 2026-12-05
+- **Ultimate refunds give back what you paid:** an Ultimate's refund button now returns the chips you actually spent on its levels (tracked from this version on), never more than today's prices. Before, it priced every level at today's cost, so levels bought when Ultimates were cheaper, or given free when old saves were converted, could refund around a quadrillion chips. Levels you owned before this version aren't refunded; anything you buy from now on is, in full. Equipment, Modules and the Workshop are unchanged.
+
 ## 1.79.7 — 2026-12-05
 - **Old saves no longer get a giant chip refund:** loading or importing a save from before 1.76 converted Frost Field's radius and then refunded its old levels at today's prices, which could pay about a quadrillion chips (enough to max most Ultimates). The radius is still converted in full; it just no longer pays chips. Saves that already loaded are unchanged.
 

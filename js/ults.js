@@ -351,7 +351,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(d.uopen){ultOpen=ultOpen===d.uopen?'':d.uopen;loSig='';refreshLoadout();return}
   if(d.ubuy){const uc=ultUnlock(UK[d.ubuy]);if(save.chips<uc)return;save.chips-=uc;save.stats.chipsSpent=(save.stats.chipsSpent||0)+uc;save.ults[d.ubuy]={};ultOpen=d.ubuy;if(run&&run.ult&&!UK[d.ubuy].passive)run.ult[d.ubuy].cd=uv(d.ubuy,'cd')*.5}
   else if(d.uup){const t=UK[d.uup].t.find(x=>x.k===d.t),{n,c}=ultBuyPlan(d.uup,t);if(!n||save.chips<c)return;const before=ultStatus(d.uup);
-    save.chips-=c;save.stats.chipsSpent=(save.stats.chipsSpent||0)+c;save.ults[d.uup][d.t]=ultLv(d.uup,d.t)+n;const after=ultStatus(d.uup);if(after>before)toast(`${UK[d.uup].n} reached ${MEDALS[after]}!`)}
+    save.chips-=c;save.stats.chipsSpent=(save.stats.chipsSpent||0)+c;save.ultPaid[d.uup]=(save.ultPaid[d.uup]||0)+c;save.ults[d.uup][d.t]=ultLv(d.uup,d.t)+n;const after=ultStatus(d.uup);if(after>before)toast(`${UK[d.uup].n} reached ${MEDALS[after]}!`)}
   else if(d.umode){save.set.ultMan[d.umode]=d.v==='man'}
   else return;
   persist();loSig='';refreshLoadout();buildUltBar()});

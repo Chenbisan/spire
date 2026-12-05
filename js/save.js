@@ -4,7 +4,7 @@ const KEY='spire-save-v1';
 // lifetime counters for the Stats sheet; old saves get zeros and 'since' = the day they first load this version
 const freshStats=()=>({since:Date.now(),time:0,coins:0,offCoins:0,shards:0,dmg:0,thorn:0,taken:0,shots:0,crits:0,blocked:0,
   elite:0,boss:0,chips:0,alloy:0,multi:0,bounces:0,absorbed:0,offShards:0,offChips:0,ultUses:0,supers:0,kbs:0,defies:0,stolen:0,winds:0,respecs:0,chipsSpent:0,alloySpent:0,waves:0,wsUps:0,wsCoins:0,lab:0,labShards:0,tiers:{}});
-const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:(P=>P.concat(TYPES.filter(t=>!P.includes(t))))(['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic']),perf:false,speed:1,auto:true,autoDelay:5}});
+const fresh=()=>({v:1,ultV:9,bestCph:0,bestSph:0,bestChph:0,lastSeen:0,coins:0,shards:0,chips:0,alloy:0,cards:{},cardEq:[],mods:{},modEq:{},ults:{},ultPaid:{},ms:{},cleared:{},hist:[],stats:freshStats(),ws:{},wsp:{on:0,p:Array.from({length:WS_PRESETS},(_,i)=>({n:'Build '+(i+1),ws:{}}))},lab:{},tierMax:1,best:{},runs:0,kills:0,set:{ultMan:{},dmgNums:true,prio:(P=>P.concat(TYPES.filter(t=>!P.includes(t))))(['closest','healer','protector','boss','charger','splitter','shielded','ranged','tank','fast','basic']),perf:false,speed:1,auto:true,autoDelay:5}});
 let save=fresh();
 // saves can be imported from shared codes, so every number in one is forced to a finite, non-negative number before
 // anything uses it (and before it can reach the page): text or objects where numbers belong become 0
@@ -17,7 +17,7 @@ function cleanSave(sv){const F=fresh();
   for(const k of ['best','ms','cleared'])sv[k]=tierMap(sv[k]);
   for(const k of ['ws','lab','cards','mods'])sv[k]=numMap(sv[k],true);
   for(const k in sv.cards)sv.cards[k]=Math.min(5,sv.cards[k]); // Equipment goes to 5 stars
-  const U={};if(sv.ults&&typeof sv.ults==='object')for(const k in sv.ults)U[k]=numMap(sv.ults[k],true);sv.ults=U;
+  const U={};if(sv.ults&&typeof sv.ults==='object')for(const k in sv.ults)U[k]=numMap(sv.ults[k],true);sv.ults=U;sv.ultPaid=numMap(sv.ultPaid);
   if(sv.wsp&&Array.isArray(sv.wsp.p)){sv.wsp.on=Math.floor(num(sv.wsp.on));sv.wsp.p=sv.wsp.p.filter(p=>p&&typeof p==='object').map(p=>({n:String(p.n==null?'':p.n).slice(0,20),ws:numMap(p.ws,true)}))}
   const st=sv.stats&&typeof sv.stats==='object'?sv.stats:{},tiers=st.tiers;sv.stats=numMap(st);sv.stats.tiers={};
   if(tiers&&typeof tiers==='object')for(const t in tiers)if(/^\d+$/.test(t))sv.stats.tiers[t]=numMap(tiers[t]);

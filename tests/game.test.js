@@ -226,3 +226,15 @@ test('converting an old Frost radius keeps the radius and pays no chips (issue #
   assert.equal(t.base + t.step * G.save.ults.frost.radius, t.old.end, 'the full old radius (600 m) is kept');
   assert.equal(G.save.ultV, 9);
 });
+
+test('an Ultimate respec gives back only the chips paid for it (issue #41)', () => {
+  // converted levels from an old save cost nothing to refund
+  const { G } = load({ [KEY]: JSON.stringify({ v: 1, ultV: 7, chips: 1000, ults: { frost: { slow: 13, rate: 14, brittle: 18 } } }) });
+  assert.equal(G.respecValue('ult:frost').v, 0);
+  // levels bought now are tracked and refunded exactly once
+  G.save.ultPaid.frost = 5000;
+  assert.equal(G.respecValue('ult:frost').v, 5000);
+  G.respec('ult:frost');
+  assert.equal(G.save.chips, 6000); assert.deepEqual(plain(G.save.ults.frost), {}); assert.equal(G.save.ultPaid.frost, 0);
+  assert.equal(G.respecValue('ult:frost').v, 0);
+});

@@ -75,13 +75,15 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 // key 'ws:<group>' (Workshop section), 'ult:<k>' (an ultimate's upgrades; it stays unlocked), 'card:<k>', 'mod:<k>'
 function respecValue(key){const [kind,k]=key.split(':');let v=0;
   if(kind==='ws')return{cur:'coin',v:wsValue(Object.fromEntries(ST.filter(s=>s.g===k).map(s=>[s.k,save.ws[s.k]||0])))}; // at today's prices and Lab discount, never more than was paid
-  if(kind==='ult'){for(const t of UK[k].t)for(let i=0;i<ultLv(k,t.k);i++)v+=ultCost(t,i);return{cur:'chip',v}}
+  // Ultimates refund what was actually paid (save.ultPaid, tracked from 1.79.8), never more than today's prices: levels from
+  // older versions were cheaper or came free with conversions, so pricing them at today's cost paid out ~10^15 chips (issue #41)
+  if(kind==='ult'){for(const t of UK[k].t)for(let i=0;i<ultLv(k,t.k);i++)v+=ultCost(t,i);return{cur:'chip',v:Math.min(v,save.ultPaid[k]||0)}}
   if(kind==='card'){const l=cardLv(k);if(l)v=CARD.buy;for(let i=0;i<l-1;i++)v+=CARD.up[i];return{cur:'chip',v}}
   if(kind==='mod'){const l=modLv(k);if(l)v=MOD.buy;for(let i=1;i<l;i++)v+=modCost(i);return{cur:'alloy',v}}
   return{cur:'',v:0}}
 function respec(key){const [kind,k]=key.split(':'),{cur,v}=respecValue(key);if(!v)return;
   if(kind==='ws'){for(const s of ST)if(s.g===k)save.ws[s.k]=0;save.coins+=v}
-  else if(kind==='ult'){save.ults[k]={};save.chips+=v}
+  else if(kind==='ult'){save.ults[k]={};save.ultPaid[k]=0;save.chips+=v}
   else if(kind==='card'){delete save.cards[k];save.cardEq=save.cardEq.filter(x=>x!==k);save.chips+=v}
   else if(kind==='mod'){delete save.mods[k];const s=MK[k].s;if(save.modEq[s]===k)save.modEq[s]=null;save.alloy+=v}
   save.stats.respecs=(save.stats.respecs||0)+1;toast(`Refunded ${fmt(v)} ${cur==='coin'?'coins':cur==='chip'?'chips':'alloy'}`);
@@ -99,7 +101,7 @@ function renamePreset(){const W=save.wsp,p=W.p[W.on],n=prompt('Name this build',
   const t=n.trim().slice(0,20);if(t){p.n=t;persist();buildPanel()}}
 // the refund button: tap once to see the amount, again to confirm
 const armRespec=b=>{b.dataset.arm=1;b.classList.add('arm');b.firstChild.textContent='Tap again to refund '};
-const respecBtn=(key,label)=>{const {cur,v}=respecValue(key);return v?`<button class="respec" data-respec="${key}" title="${cur==='coin'?'Undo every purchase here: levels are refunded at today\'s prices, with your current Lab discount':'Undo every purchase here for a full refund'}">${label} <span class="${cur}">+${fmt(v)}</span></button>`:''};
+const respecBtn=(key,label)=>{const {cur,v}=respecValue(key);return v?`<button class="respec" data-respec="${key}" title="${cur==='coin'?'Undo every purchase here: levels are refunded at today\'s prices, with your current Lab discount':key.startsWith('ult:')?'Undo every purchase here: gives back the chips you paid for these levels (levels from before 1.79.8 aren\'t refunded)':'Undo every purchase here for a full refund'}">${label} <span class="${cur}">+${fmt(v)}</span></button>`:''};
 // one-time notices for refunds that migrations paid (at load, and after importing an older save)
 function showRefunds(){
   if(save.refund){toast(`Refunded ${fmt(save.refund)} chips for removed upgrades`);delete save.refund;persist()}
