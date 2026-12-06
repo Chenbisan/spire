@@ -1,6 +1,6 @@
 // Spire — balance and content tables. Tweak numbers here.
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION='1.79.8';
+const APP_VERSION='1.80.0';
 const CHANGELOG_URL='https://github.com/chenbisan/spire/blob/main/CHANGELOG.md';
 // ================= CONFIG: tweak everything here =================
 const CFG={
@@ -13,10 +13,14 @@ const CFG={
   towerR:14, ebSpd:120,  // ebSpd: Boss spike speed for Frost melt (every other shot is hitscan)
   tierUnlockWave:2500,                     // reach this wave to unlock the next tier (a quarter of the way to the final wave)
   // tier multipliers: one constant step per tier, the same all the way to tier 100 (calibrated with the balance sims on tiers 2-6).
-  // Enemy health ×tierHp per tier, attack ×tierHp^tierAtk; coins ×tierCoin. Shards and drops (chips, alloy) keep their tier 1-3
-  // values, then grow ×tierLoot per tier. Weight and speed stay gentle (they're physical, not power).
-  tierHp:70, tierAtk:.8, tierCoin:8, tierLoot:2,
-  tier:t=>{const C=CFG,n=t-1,k=Math.max(0,t-3);return{hp:C.tierHp**n,dmg:C.tierHp**(C.tierAtk*n),coin:C.tierCoin**n,
+  // Enemy health ×tierHp per tier, attack ×tierHp^tierAtk up to tier atkPivot+1, then ×tierHp^tierAtkLate per tier: past there
+  // a spire's health and Plating each gain ~9 levels a tier, so hits would outgrow them ~9× a tier at the early rate (#40). Tuned on a
+  // real tier 12 save: no hit above max health for an even buyer, wave 1,000+ with Plating bought.
+  // Coins ×tierCoin. Shards and drops (chips, alloy) keep their tier 1-3 values, then grow ×tierLoot per tier. Weight and speed
+  // stay gentle (they're physical, not power).
+  tierHp:70, tierAtk:.8, tierAtkLate:.1, atkPivot:7, tierCoin:8, tierLoot:2,
+  tier:t=>{const C=CFG,n=t-1,k=Math.max(0,t-3);
+    return{hp:C.tierHp**n,dmg:C.tierHp**(C.tierAtk*Math.min(n,C.atkPivot)+C.tierAtkLate*Math.max(0,n-C.atkPivot)),coin:C.tierCoin**n,
     shard:t<2?0:t<=3?(t-1)**1.5:2**1.5*C.tierLoot**k,wt:t**1.2,spd:1+.03*(t-1),drop:t<=3?t**1.5:3**1.5*C.tierLoot**k}},
   // enemy growth is polynomial, not exponential: a spire's power grows like a power of what it earns (exponential prices
   // cancel exponential effects), so enemies grow the same way. hpMul/dmgMul: multiplier on wave w (1 on wave 1).
@@ -92,6 +96,10 @@ const ST=[
  // barrier recharge: once broken, the barrier comes back at full after this many game seconds (key kept from the old regen stat so saves keep their levels)
  {k:'barrierRegen',g:'Defense',n:'Barrier recharge time',base:300,ct:40,gr:0,min:10,w:[25,1.25],t:1},
  {k:'defense',g:'Defense',n:'Defense',base:0,ct:60,gr:1,max:.99,w:[25,1.25],p:1},
+ // Plating: damage taken ÷ this, after Defense. Uncapped, ×1.04 a level, prices ×1.2 a level like Health but starting at 10M coins, so
+ // it grows in from tier 4 instead of making hits irrelevant early. Health × plating then keeps up with enemy attack past tier 8 (see
+ // tierAtkLate). Balance sims: the largest hit is about half of max health on tiers 4-5 and 12; tier 6 Lancer beams still reach ~1.5×
+ {k:'plating',g:'Defense',n:'Plating (damage taken ÷)',base:1,mul:1,wm:1.04,w:[1e7,1.2],div:1},
  {k:'thorns',g:'Defense',n:'Thorns (of attacker max HP)',base:0,ct:45,max:2,w:[30,1.25],p:1},
  {k:'deathDefy',g:'Defense',n:'Death defy chance',base:0,ct:60,gr:1,max:.7,w:[40,1.28],p:1},
  {k:'lifesteal',g:'Defense',n:'Lifesteal (of damage dealt)',base:0,ct:55,max:.5,w:[40,1.28],p:1},
@@ -197,6 +205,10 @@ const CARDS=[
   v:[60,75,90,105,120],f:v=>`once per run, a killing blow is cancelled and the spire is invincible for ${v} s`,fx:(F,v)=>F.revive=Math.max(F.revive,v)}, // v: invincible game seconds
  {k:'rush',n:'Wave Rush',col:'gold',icon:'<path d="M3 6l7 6-7 6z"/><path d="M12 6l7 6-7 6z"/><path d="M21 5v14"/>',
   v:[.05,.1,.15,.2,.25],f:v=>`waves are ${PC(v)} shorter`,fx:(F,v)=>F.rush=Math.max(F.rush,v)},
+ // a trade-off: v = [share of every hit on the spire it blocks, attack speed lost]
+ {k:'bastion',n:'Bastion',col:'barrier',icon:'<path d="M12 3 4 6v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6z"/><path d="M9 12h6M12 9v6"/>',
+  v:[[.15,.05],[.25,.08],[.35,.11],[.45,.14],[.55,.17]],f:([g,s])=>`hits on the spire do ${PC(g)} less damage, but attack speed is ${PC(s)} lower`,
+  fx:(F,[g,s])=>{F.guard*=1-g;F.mul.aspd*=1-s}},
 ];
 // Modules: one per slot, bought and levelled with alloy. Every 10 levels the rarity goes up (an ascension, costing CFG×ascend),
 // which raises the module's special effect. main: stat bonus per level (mul = +per×lvl %, add = flat).

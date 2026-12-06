@@ -1,5 +1,11 @@
 # What's new in Spire
 
+## 1.80.0 — 2026-12-06
+- **No more one-shots on the late tiers:** enemy attack used to grow about ×30 a tier while a spire's health grows about ×2.5, so from around tier 6 a single Charger ram, Ranged shot or Lancer beam could hit for millions of times your max health, whatever you bought. Attack still grows ×30 a tier up to tier 8, then about ×1.5 a tier, which keeps pace with health and Plating. On a real tier 12 save the biggest hit drops from about 10 million times max health to under one.
+- **New Workshop stat, Plating (Defense):** divides the damage that gets past Defense, with no cap, ×1.04 a level. Its first level costs 10M coins, so it grows in from the mid tiers. Health and Plating together are what late-tier attack is tuned against, so keep buying both. A tier 12 spire with Plating bought now gets past wave 1,000.
+- **New Equipment, Bastion:** hits on the spire do 15–55% less damage (by star), but attack speed is 5–17% lower.
+- **Mid tiers are quicker:** without the tier 5–7 one-shots, those tiers take less time to clear than before. Their pacing will be retuned in a later update.
+
 ## 1.79.8 — 2026-12-05
 - **Ultimate refunds give back what you paid:** an Ultimate's refund button now returns the chips you actually spent on its levels (tracked from this version on), never more than today's prices. Before, it priced every level at today's cost, so levels bought when Ultimates were cheaper, or given free when old saves were converted, could refund around a quadrillion chips. Levels you owned before this version aren't refunded; anything you buy from now on is, in full. Equipment, Modules and the Workshop are unchanged.
 

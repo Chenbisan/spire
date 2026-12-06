@@ -315,7 +315,7 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
     sec('Enemies get tougher',ul([`Every wave: ${rel(CFG.hpMul(100))} health by wave 100, ${rel(CFG.hpMul(1000))} by wave 1,000. They get heavier too, so knockback, Shockwave and Gravity Well move them less.`,
       `Every attack that lands hits <b>${Math.round((CFG.hitRamp-1)*100)}% harder</b> than that enemy's last one, so don't let them linger at the spire.`]))+
     sec('Tiers',ul([`Reach wave <b>${CFG.tierUnlockWave.toLocaleString()}</b> to unlock the next tier.`,
-      `Each tier up: enemy health ${rel(t2.hp)}, attack ${rel(t2.dmg)}, weight ${rel(t2.wt)}, coins ${rel(t2.coin)}.`,
+      `Each tier up: enemy health ${rel(t2.hp)}, attack ${rel(t2.dmg)} (${rel(CFG.tier(CFG.atkPivot+2).dmg/CFG.tier(CFG.atkPivot+1).dmg)} per tier from tier ${CFG.atkPivot+2} on), weight ${rel(t2.wt)}, coins ${rel(t2.coin)}.`,
       `<b>Milestones</b> pay a bonus the first time you reach certain waves on each tier (${MILESTONES.length} per tier). See Records → Milestones.`]))+
     sec('Targeting',ul([`Tap 🎯 <b>Target</b> under the arena to choose who the spire shoots first.`,`Drag enemy types above <b>Closest</b> to shoot them first, top to bottom. Everything below is shot closest-first.`]))+
     sec('Controls',ul([`<b>Space</b> pauses.`,`<b>Number keys</b> pick a game speed.`,`<b>Esc</b> closes this window.`]));
@@ -326,7 +326,7 @@ function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),se
       `<b>Damage per distance</b>: more damage for every metre to the target.`,`<b>Multishot</b>: a chance to also fire at more enemies in range.`,
       `<b>Bounce shots</b>: a chance for a shot to hop on to more enemies after it hits (bounce range is at most 40% of your range).`]))+
     sec('Defense',ul([`<b>Health</b> and <b>regen</b>.`,`<b>Barrier</b>: a shield in front of your health (the blue bar). Once broken it comes back full after a timer.`,
-      `<b>Defense</b>: cuts the damage you take.`,`<b>Thorns</b>: every enemy attack hits the attacker back for part of its max health (up to 99%). Super Elites resist 50%, Special Elites and Bosses 70%. Boss spikes don't trigger it.`,
+      `<b>Defense</b>: cuts the damage you take.`,`<b>Plating</b>: divides the damage that gets past Defense, with no cap. It grows more slowly than Health, but from tier 9 on enemy attack is tuned to health and Plating together, so keep buying both.`,`<b>Thorns</b>: every enemy attack hits the attacker back for part of its max health (up to 99%). Super Elites resist 50%, Special Elites and Bosses 70%. Boss spikes don't trigger it.`,
       `<b>Lifesteal</b>: heals by a share of the damage your shots deal.`,`<b>Death defy</b>: a chance to survive a killing hit.`,`<b>Knockback</b>: a chance for hits to shove enemies away (heavier ones move less).`]))+
     sec('Utility',ul([`More <b>coins</b> per kill.`]))+
     sec('Tips',ul([`Use <b>×1 / ×10 / Max</b> at the top of a tab to buy several levels at once.`,`<b>Respec</b>: every Workshop section, Ultimate and piece of Equipment has a refund button that gives back everything spent on it (for Ultimates, the chips paid since version 1.79.8). Tap once to see the amount, again to confirm.`,`<b>Builds</b>: the Workshop has 5 builds. Tap one to switch: your coins come back from the current build and buy the other one at the same prices, so switching is free. Tap ✎ to rename the build you're on.`]));

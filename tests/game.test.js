@@ -238,3 +238,37 @@ test('an Ultimate respec gives back only the chips paid for it (issue #41)', () 
   assert.equal(G.save.chips, 6000); assert.deepEqual(plain(G.save.ults.frost), {}); assert.equal(G.save.ultPaid.frost, 0);
   assert.equal(G.respecValue('ult:frost').v, 0);
 });
+
+test('Plating divides every hit on the spire, after Defense (issue #40)', () => {
+  const { G } = load();
+  G.save.ws = { plating: 10, health: 40 };
+  G.newRun(1);
+  const R = G.run, p = G.ST.find(s => s.k === 'plating').wm ** 10;
+  assert.ok(p > 1 && Math.abs(R.s.plating - p) < 1e-9);
+  R.s.defense = 0.5; const hp0 = R.hp; R.bar = 0;
+  G.hitTower(100, null, 'melee', 'basic');
+  assert.ok(Math.abs((hp0 - R.hp) - 100 * 0.5 / p) < 1e-9);
+});
+
+test('enemy attack grows ×tierHp^tierAtk per tier up to the pivot, then the gentler tierAtkLate (issue #40)', () => {
+  const { G } = load();
+  const C = G.CFG, step = t => C.tier(t + 1).dmg / C.tier(t).dmg, near = (a, b) => Math.abs(a / b - 1) < 1e-9;
+  assert.equal(C.tier(1).dmg, 1);
+  for (let t = 1; t <= C.atkPivot; t++) assert.ok(near(step(t), C.tierHp ** C.tierAtk), `tier ${t}→${t + 1}`);
+  for (let t = C.atkPivot + 1; t < 30; t++) assert.ok(near(step(t), C.tierHp ** C.tierAtkLate), `tier ${t}→${t + 1}`);
+  assert.ok(C.tierAtkLate < C.tierAtk);
+});
+
+test('Bastion blocks a share of each hit and slows attack speed (issue #40)', () => {
+  const { G } = load();
+  G.save.ws = { health: 40 };
+  G.newRun(1);
+  const aspd0 = G.run.s.aspd;
+  G.save.cards.bastion = 5; G.save.cardEq = ['bastion']; G.recalc();
+  const R = G.run, [g, s] = G.CK.bastion.v[4];
+  assert.ok(Math.abs(R.fx.guard - (1 - g)) < 1e-12);
+  assert.ok(Math.abs(R.s.aspd - aspd0 * (1 - s)) < 1e-9);
+  const hp0 = R.hp; R.bar = 0;
+  G.hitTower(100, null, 'melee', 'basic');
+  assert.ok(Math.abs((hp0 - R.hp) - 100 * (1 - R.s.defense) * (1 - g)) < 1e-9);
+});

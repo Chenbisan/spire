@@ -137,7 +137,7 @@ const thornDmg=e=>e.mhp*run.s.thorns*(1-(CFG.thornRes[e.d.r]||0));
 function hitTower(v,att,how,who){
   const R=run;who=who||(att&&att.t)||'basic';
   if(R.invT>0){if(att&&R.s.thorns>0&&!att.dead)damage(att,thornDmg(att),false,true);return} // Second Wind: invincible
-  let t=v*(1-R.s.defense);
+  let t=v*(1-R.s.defense)/R.s.plating*R.fx.guard; // Defense, then Plating, then Bastion
   if(R.bar>0){const a=Math.min(R.bar,t);R.bar-=a;t-=a;save.stats.absorbed+=a;if(R.bar<=1e-9){R.bar=0;R.barT=R.s.barrierRegen;R.barBrokeAt=performance.now()}} // broken: recharges to full after the timer
   R.hp-=t;save.stats.taken+=t;if(t>0)R.taken[who]=(R.taken[who]||0)+t; // damage taken per enemy type, for the run's history details
   if(R.hp<=0&&R.s.deathDefy>0&&Math.random()<R.s.deathDefy){R.hp+=t;save.stats.taken-=t;save.stats.defies++;R.defies=(R.defies||0)+1;R.defyAt=performance.now()} // render-only: gold burst + DEFIED
