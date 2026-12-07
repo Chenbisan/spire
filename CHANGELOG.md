@@ -1,5 +1,11 @@
 # What's new in Spire
 
+## 1.81.0 — 2026-12-07
+- **Tougher, longer tiers:** each tier's enemies now have 130× the health of the tier before (was 70×), and enemies get tougher a little faster within a run (×15 health by wave 100, ×19,000 by wave 2,500). In balance sims a steady player now reaches tier 5 after about 41 hours and tier 6 after about 56 (was about 21 and 32). More upgrades are coming that will speed up the early tiers again.
+- **Tougher doesn't mean harder-hitting:** enemy attack now grows on its own track (×30 a tier up to tier 8, then ×1.5), so it stays where it was in 1.80 even though enemies have far more health.
+- **Lancer beams hit for 5× the Lancer's attack (was 12×).** On tier 6 a beam could take more than your whole health bar in one hit; now the typical beam is about half of it.
+- **If you're on a high tier:** your spire won't get as deep as before. A tier 12 spire that pushed tier 12 now plays best on tier 10 or 11, where you'll earn faster.
+
 ## 1.80.0 — 2026-12-06
 - **No more one-shots on the late tiers:** enemy attack used to grow about ×30 a tier while a spire's health grows about ×2.5, so from around tier 6 a single Charger ram, Ranged shot or Lancer beam could hit for millions of times your max health, whatever you bought. Attack still grows ×30 a tier up to tier 8, then about ×1.5 a tier, which keeps pace with health and Plating. On a real tier 12 save the biggest hit drops from about 10 million times max health to under one.
 - **New Workshop stat, Plating (Defense):** divides the damage that gets past Defense, with no cap, ×1.04 a level. Its first level costs 10M coins, so it grows in from the mid tiers. Health and Plating together are what late-tier attack is tuned against, so keep buying both. A tier 12 spire with Plating bought now gets past wave 1,000.

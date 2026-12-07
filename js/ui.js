@@ -306,7 +306,7 @@ function helpView(){if(!helpTab)try{helpTab=localStorage.getItem('spireHelpTab')
   const T=HELP_TOPICS.find(t=>t[0]===helpTab);
   return`<div class="hwrap"><nav class="hnav" aria-label="Help topics">${HELP_TOPICS.map(t=>`<button data-help="${t[0]}" class="${t[0]===helpTab?'on':''}"${t[0]===helpTab?' aria-current="true"':''}>${t[1]}</button>`).join('')}</nav>
   <div class="help hsec"><h3 class="htitle">${T[1]}</h3>${helpTopic(T[0])}</div></div>`}
-function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)),t2=CFG.tier(2),sec=(h,body)=>`<h3>${h}</h3>${body}`,ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function helpTopic(k){const rel=v=>'×'+(+v.toFixed(v<10?2:0)).toLocaleString(),t2=CFG.tier(2),sec=(h,body)=>`<h3>${h}</h3>${body}`,ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   if(k==='basics')return`<p class="lead">Your spire sits in the middle and shoots the closest enemy in range on its own. Enemies walk in from every side. The run ends when the spire's health hits 0.</p>`+
     sec('Waves',ul([`A new wave every <b>${CFG.waveLen} s</b> of game time: enemies spawn for ${CFG.spawnLen} s, then a break to clear the field.`,
       `A <b>boss</b> every ${CFG.bossEvery}th wave.`,

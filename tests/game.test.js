@@ -250,13 +250,16 @@ test('Plating divides every hit on the spire, after Defense (issue #40)', () => 
   assert.ok(Math.abs((hp0 - R.hp) - 100 * 0.5 / p) < 1e-9);
 });
 
-test('enemy attack grows ×tierHp^tierAtk per tier up to the pivot, then the gentler tierAtkLate (issue #40)', () => {
+test('enemy attack grows ×tierAtk per tier up to the pivot, then the gentler tierAtkLate, apart from health (issues #40, #44)', () => {
   const { G } = load();
   const C = G.CFG, step = t => C.tier(t + 1).dmg / C.tier(t).dmg, near = (a, b) => Math.abs(a / b - 1) < 1e-9;
   assert.equal(C.tier(1).dmg, 1);
-  for (let t = 1; t <= C.atkPivot; t++) assert.ok(near(step(t), C.tierHp ** C.tierAtk), `tier ${t}→${t + 1}`);
-  for (let t = C.atkPivot + 1; t < 30; t++) assert.ok(near(step(t), C.tierHp ** C.tierAtkLate), `tier ${t}→${t + 1}`);
+  for (let t = 1; t <= C.atkPivot; t++) assert.ok(near(step(t), C.tierAtk), `tier ${t}→${t + 1}`);
+  for (let t = C.atkPivot + 1; t < 30; t++) assert.ok(near(step(t), C.tierAtkLate), `tier ${t}→${t + 1}`);
   assert.ok(C.tierAtkLate < C.tierAtk);
+  // tougher tiers must not also hit harder: changing the health step leaves attack alone
+  const before = C.tier(12).dmg; C.tierHp *= 2;
+  assert.equal(C.tier(12).dmg, before);
 });
 
 test('Bastion blocks a share of each hit and slows attack speed (issue #40)', () => {

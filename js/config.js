@@ -1,6 +1,6 @@
 // Spire — balance and content tables. Tweak numbers here.
 // Game version — bump it (and add a CHANGELOG.md entry) with every published update
-const APP_VERSION='1.80.0';
+const APP_VERSION='1.81.0';
 const CHANGELOG_URL='https://github.com/chenbisan/spire/blob/main/CHANGELOG.md';
 // ================= CONFIG: tweak everything here =================
 const CFG={
@@ -13,20 +13,21 @@ const CFG={
   towerR:14, ebSpd:120,  // ebSpd: Boss spike speed for Frost melt (every other shot is hitscan)
   tierUnlockWave:2500,                     // reach this wave to unlock the next tier (a quarter of the way to the final wave)
   // tier multipliers: one constant step per tier, the same all the way to tier 100 (calibrated with the balance sims on tiers 2-6).
-  // Enemy health ×tierHp per tier, attack ×tierHp^tierAtk up to tier atkPivot+1, then ×tierHp^tierAtkLate per tier: past there
-  // a spire's health and Plating each gain ~9 levels a tier, so hits would outgrow them ~9× a tier at the early rate (#40). Tuned on a
-  // real tier 12 save: no hit above max health for an even buyer, wave 1,000+ with Plating bought.
+  // Enemy health ×tierHp per tier: tuned (1.81) so tiers 4-6 unlock near the pacing targets (sims: tier 5 at ~41 h, tier 6 at ~56 h).
+  // Attack is its own step, not tied to health, so tougher tiers don't also hit harder: ×tierAtk per tier up to tier atkPivot+1,
+  // then ×tierAtkLate per tier, because past there a spire's health and Plating each gain ~9 levels a tier and hits would outgrow
+  // them ~9× a tier at the early rate (#40). Tuned on a real tier 12 save: no hit above max health for an even buyer.
   // Coins ×tierCoin. Shards and drops (chips, alloy) keep their tier 1-3 values, then grow ×tierLoot per tier. Weight and speed
   // stay gentle (they're physical, not power).
-  tierHp:70, tierAtk:.8, tierAtkLate:.1, atkPivot:7, tierCoin:8, tierLoot:2,
+  tierHp:130, tierAtk:30, tierAtkLate:1.5, atkPivot:7, tierCoin:8, tierLoot:2,
   tier:t=>{const C=CFG,n=t-1,k=Math.max(0,t-3);
-    return{hp:C.tierHp**n,dmg:C.tierHp**(C.tierAtk*Math.min(n,C.atkPivot)+C.tierAtkLate*Math.max(0,n-C.atkPivot)),coin:C.tierCoin**n,
+    return{hp:C.tierHp**n,dmg:C.tierAtk**Math.min(n,C.atkPivot)*C.tierAtkLate**Math.max(0,n-C.atkPivot),coin:C.tierCoin**n,
     shard:t<2?0:t<=3?(t-1)**1.5:2**1.5*C.tierLoot**k,wt:t**1.2,spd:1+.03*(t-1),drop:t<=3?t**1.5:3**1.5*C.tierLoot**k}},
   // enemy growth is polynomial, not exponential: a spire's power grows like a power of what it earns (exponential prices
   // cancel exponential effects), so enemies grow the same way. hpMul/dmgMul: multiplier on wave w (1 on wave 1).
-  // Tuned with the headless player sim (1.79.0, check-ins every 2.5 h) so tier 2 unlocks after about 7 hours and each tier after takes longer:
-  // health ×12 by wave 100, ×940 by 1000, ×6,900 by 2500 (the tier unlock), ×150,000 by 10,000
-  hpMul:w=>(1+(w-1)/50)**2.25, dmgMul:w=>(1+(w-1)/50)**1.25,
+  // Tuned with the headless player sim (1.81.0, check-ins every 2.5 h) so tier 2 unlocks after about 6 hours (2.4 split runs between
+  // 4.4 and 6.1 h): health ×15 by wave 100, ×2,000 by 1000, ×19,000 by 2500 (the tier unlock), ×570,000 by 10,000
+  hpMul:w=>(1+(w-1)/50)**2.5, dmgMul:w=>(1+(w-1)/50)**1.25,
   wtMul:w=>(1+(w-1)/50)**.75,  // weight grows too (×2.4 by wave 100, ×10 by 1000, ×53 by 10000), so knockback, Shockwave and Gravity Well move high-wave enemies less
   hitRamp:1.03,  // each attack an enemy makes does this much more than its previous one (×1.34 by the 10th hit, ×18 by the 100th), so enemies can't linger forever
   protectR:40, protectShare:.5,  // Protectors: radius they guard (m) and the share of redirected damage they take
@@ -98,7 +99,7 @@ const ST=[
  {k:'defense',g:'Defense',n:'Defense',base:0,ct:60,gr:1,max:.99,w:[25,1.25],p:1},
  // Plating: damage taken ÷ this, after Defense. Uncapped, ×1.04 a level, prices ×1.2 a level like Health but starting at 10M coins, so
  // it grows in from tier 4 instead of making hits irrelevant early. Health × plating then keeps up with enemy attack past tier 8 (see
- // tierAtkLate). Balance sims: the largest hit is about half of max health on tiers 4-5 and 12; tier 6 Lancer beams still reach ~1.5×
+ // tierAtkLate). Balance sims: the largest hit is about half of max health on tiers 4-5 and 12
  {k:'plating',g:'Defense',n:'Plating (damage taken ÷)',base:1,mul:1,wm:1.04,w:[1e7,1.2],div:1},
  {k:'thorns',g:'Defense',n:'Thorns (of attacker max HP)',base:0,ct:45,max:2,w:[30,1.25],p:1},
  {k:'deathDefy',g:'Defense',n:'Death defy chance',base:0,ct:60,gr:1,max:.7,w:[40,1.28],p:1},
@@ -180,7 +181,7 @@ const ET={
  splitter:{n:'Splitter',r:3,d:'Splits into 2 smaller Splitters with half its health when it dies, and each of those splits once more (7 in all). Each smaller one pays half the coins of the one it split from, and only the first drops alloy.',hp:12,dmg:1.5,spd:22,weight:1.6,sz:10,sh:'star',c:'e8',from:800,split:2,splits:2,cap:400},
  charger:{n:'Charger',r:3,d:'Immovable: nothing can push or pull it. It walks into your range, charges up for 3 s, then rams the spire for 10× its attack, and keeps hitting from there. It ignores the crowd: it walks and rams straight through other enemies.',hp:16,dmg:2,spd:16,weight:3,sz:11,sh:'chevron',rot:'face',c:'e9',from:1200,immov:1,ghost:1,charge:3,ram:10,ramSpd:160,cap:300},
  protector:{n:'Protector',r:3,d:'Guards its friends: damage aimed at any enemy within 40 m of it hits the Protector instead, which takes only half. Protectors don\'t guard each other. Kill it first to get at the rest.',hp:20,dmg:1.5,spd:18,weight:2.5,sz:11,sh:'crest',c:'e10',from:1800,protect:1,cap:200},
- lancer:{n:'Lancer',r:4,d:'Heavy and hard to push, and ignores the crowd. It walks in to just inside your range (like Ranged), then charges a beam for 4 s (a line to the spire thickens as it charges) and fires it for 12× its attack. It charges again every 8 s. The beam triggers your Thorns on it.',hp:30,dmg:3,spd:14,weight:6,sz:12,sh:'star4',rot:'face',c:'e12',from:2400,stopPct:.9,ghost:1,beam:12,beamCharge:4,beamEvery:8,cap:40},
+ lancer:{n:'Lancer',r:4,d:'Heavy and hard to push, and ignores the crowd. It walks in to just inside your range (like Ranged), then charges a beam for 4 s (a line to the spire thickens as it charges) and fires it for 5× its attack. It charges again every 8 s. The beam triggers your Thorns on it.',hp:30,dmg:3,spd:14,weight:6,sz:12,sh:'star4',rot:'face',c:'e12',from:2400,stopPct:.9,ghost:1,beam:5,beamCharge:4,beamEvery:8,cap:40},
  hacker:{n:'Hacker',r:6,d:'Very fast, light and fragile, and ignores the crowd. When it reaches the spire it doesn\'t attack: it hacks one of your Ultimates (each Hacker picks a different one), draining 2 random levels of it per second while it stays at the spire, until the Ultimate has none left and shuts off. The more levels an Ultimate has, the longer it holds out. Kill it and every level comes back at once. If every Ultimate is already being hacked, it attacks instead. Rare, and at most 4 on the field.',hp:3,dmg:.5,spd:60,weight:.4,sz:8,sh:'fork',rot:'face',c:'e11',from:1500,ghost:1,hack:1,hackRate:2,cap:4},
  boss:{n:'Boss',r:5,d:'',hp:150,dmg:6,spd:9,weight:20,stop:30,edge:1,barrage:10,barrageEvery:10,spike:.25,spikeFlight:1.6,spikeFan:75,spikeOut:50,sz:22,sh:'hexagon',rot:'spin',c:'e5',cap:25}
 };
